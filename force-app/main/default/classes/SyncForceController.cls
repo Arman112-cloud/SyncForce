@@ -1,0 +1,451 @@
+public with sharing class SyncForceController {
+    
+    @AuraEnabled(cacheable=false)
+    public static List<Connection__c> getConnections() {
+        return [SELECT Id, Name, Type__c, Status__c, Auth_Type__c, Account_Name__c, Account_Email__c,
+                       (SELECT Id FROM Workflows__r WHERE Status__c = 'Active') 
+                FROM Connection__c ORDER BY CreatedDate DESC];
+    }
+    
+    @AuraEnabled(cacheable=false)
+    public static List<Workflow__c> getWorkflows() {
+        return [SELECT Id, Name, Object_Name__c, Trigger_Type__c, Status__c, Description__c,
+                       Connection__c, Connection__r.Type__c,
+                       (SELECT Id, Action_Type__c FROM Workflow_Steps__r ORDER BY Order__c ASC)
+                FROM Workflow__c ORDER BY CreatedDate DESC];
+    }
+    
+    @AuraEnabled(cacheable=false)
+    public static List<Execution_Log__c> getExecutionLogs() {
+        return [SELECT Id, Name, Workflow__r.Name, Workflow__r.Object_Name__c, Workflow__r.Trigger_Type__c, Status__c, Execution_Time__c, Target_Record_Id__c, Error_Message__c, CreatedDate FROM Execution_Log__c ORDER BY CreatedDate DESC LIMIT 50];
+    }
+
+    @AuraEnabled
+    public static void toggleWorkflowStatus(Id workflowId) {
+        Workflow__c wf = [SELECT Id, Status__c FROM Workflow__c WHERE Id = :workflowId LIMIT 1];
+        wf.Status__c = (wf.Status__c == 'Active' ? 'Inactive' : 'Active');
+        update wf;
+    }
+
+    @AuraEnabled
+    public static void deleteWorkflow(Id workflowId) {
+        delete [SELECT Id FROM Workflow__c WHERE Id = :workflowId];
+    }
+
+    @AuraEnabled
+    public static void deleteConnection(Id connectionId) {
+        try {
+            delete [SELECT Id FROM Connection__c WHERE Id = :connectionId];
+        } catch (Exception e) {
+            throw new AuraHandledException('Failed to remove connection: ' + e.getMessage());
+        }
+    }
+
+    @AuraEnabled
+    public static Connection__c createMockConnection(String type, String name, String email) {
+        try {
+            Connection__c conn = new Connection__c();
+            conn.Name = type + ' - ' + name;
+            conn.Type__c = type;
+            conn.Token__c = 'mock_token_' + type.toLowerCase();
+            conn.Status__c = 'Active';
+            conn.Auth_Type__c = 'Token';
+            conn.Account_Name__c = name;
+            conn.Account_Email__c = email;
+            insert conn;
+            return conn;
+        } catch (Exception e) {
+            throw new AuraHandledException('Failed to create connection: ' + e.getMessage());
+        }
+    }
+
+    @AuraEnabled(cacheable=false)
+    public static Map<String, Object> getWorkflowDetails(Id workflowId) {
+        Workflow__c wf = [SELECT Id, Name, Object_Name__c, Trigger_Type__c, Status__c, Condition_Logic__c,
+                         (SELECT Action_Type__c, Payload_Template__c FROM Workflow_Steps__r ORDER BY Order__c ASC LIMIT 1)
+                         FROM Workflow__c WHERE Id = :workflowId LIMIT 1];
+        
+        Map<String, Object> details = new Map<String, Object>{
+            'id' => wf.Id,
+            'name' => wf.Name,
+            'object' => wf.Object_Name__c,
+            'event' => wf.Trigger_Type__c,
+            'status' => wf.Status__c,
+            'condition' => wf.Condition_Logic__c != null ? JSON.deserializeUntyped(wf.Condition_Logic__c) : null
+        };
+        
+        if (!wf.Workflow_Steps__r.isEmpty()) {
+            Workflow_Step__c step = wf.Workflow_Steps__r[0];
+            details.put('action', step.Action_Type__c);
+            Map<String, Object> config = (Map<String, Object>)JSON.deserializeUntyped(step.Payload_Template__c);
+            details.put('channel', config.get('channel'));
+            details.put('message', config.get('message'));
+        }
+        return details;
+    }
+
+    @AuraEnabled
+    public static String getSlackAuthUrl(String connectionId) {
+        SyncForce_App_Setting__mdt slackSetting = SyncForce_App_Setting__mdt.getInstance('Slack');
+        if (slackSetting == null) {
+            throw new AuraHandledException('Slack authentication configuration is missing in Custom Metadata.');
+        }
+        
+        String clientId = slackSetting.Client_ID__c;
+        String scope = slackSetting.Scopes__c;
+        String authUrl = slackSetting.Auth_URL__c;
+        String redirectPath = slackSetting.Redirect_URI_Path__c != null ? slackSetting.Redirect_URI_Path__c : '/apex/SyncForceCallback';
+        
+        String vfPageUrl = Url.getOrgDomainUrl().toExternalForm() + redirectPath;
+        
+        String state = 'Slack';
+        if (String.isNotBlank(connectionId)) {
+            state += '_' + connectionId;
+        }
+        
+        return authUrl +
+               '?client_id=' + clientId +
+               '&scope=' + scope +
+               '&user_scope=chat:write' +
+               '&redirect_uri=' + EncodingUtil.urlEncode(vfPageUrl, 'UTF-8') +
+               '&state=' + state;
+    }
+
+    @AuraEnabled
+    public static String getGoogleDriveAuthUrl(String connectionId) {
+        SyncForce_App_Setting__mdt driveSetting = SyncForce_App_Setting__mdt.getInstance('GoogleDrive');
+        if (driveSetting == null) {
+            throw new AuraHandledException('Google Drive authentication configuration is missing in Custom Metadata.');
+        }
+        
+        String clientId = driveSetting.Client_ID__c;
+        String scope = driveSetting.Scopes__c;
+        String authUrl = driveSetting.Auth_URL__c;
+        String redirectPath = driveSetting.Redirect_URI_Path__c != null ? driveSetting.Redirect_URI_Path__c : '/apex/SyncForceCallback';
+        
+        String vfPageUrl = Url.getOrgDomainUrl().toExternalForm() + redirectPath;
+        
+        String state = 'GoogleDrive';
+        if (String.isNotBlank(connectionId)) {
+            state += '_' + connectionId;
+        }
+        
+        return authUrl +
+               '?client_id=' + clientId +
+               '&scope=' + EncodingUtil.urlEncode(scope, 'UTF-8') +
+               '&redirect_uri=' + EncodingUtil.urlEncode(vfPageUrl, 'UTF-8') +
+               '&access_type=offline' +
+               '&prompt=select_account%20consent' +
+               '&response_type=code' +
+               '&state=' + state;
+    }
+
+    @AuraEnabled(cacheable=true)
+    public static String getSlackScopes() {
+        SyncForce_App_Setting__mdt slackSetting = SyncForce_App_Setting__mdt.getInstance('Slack');
+        return slackSetting != null ? slackSetting.Scopes__c : '';
+    }
+
+    @AuraEnabled(cacheable=true)
+    public static String getAppScopes(String appName) {
+        String devName = appName;
+        if (appName == 'Google Drive') {
+            devName = 'GoogleDrive';
+        }
+        SyncForce_App_Setting__mdt setting = SyncForce_App_Setting__mdt.getInstance(devName);
+        return setting != null ? setting.Scopes__c : '';
+    }
+
+    @AuraEnabled
+    public static void activateWorkflow(Id workflowId, String name, String obj, String event, String action, String channel, String msgTemplate, String conditionJson) {
+        try {
+            String connType = 'Slack';
+            if (String.isNotBlank(action)) {
+                if (action.startsWith('Google Drive')) {
+                    connType = 'Google Drive';
+                } else if (action.startsWith('Gmail')) {
+                    connType = 'Gmail';
+                } else if (action.startsWith('QB')) {
+                    connType = 'QuickBooks';
+                } else if (action.startsWith('HubSpot')) {
+                    connType = 'HubSpot';
+                } else if (action.startsWith('Jira')) {
+                    connType = 'Jira';
+                }
+            }
+
+            Connection__c activeConn = [SELECT Id FROM Connection__c WHERE Type__c = :connType AND Status__c = 'Active' ORDER BY CreatedDate DESC LIMIT 1];
+            
+            Workflow__c wf;
+            if (workflowId != null) {
+                wf = [SELECT Id FROM Workflow__c WHERE Id = :workflowId LIMIT 1];
+            } else {
+                wf = new Workflow__c();
+                wf.Status__c = 'Active';
+                wf.Connection__c = activeConn.Id;
+            }
+
+            
+            wf.Name = String.isNotBlank(name) ? name : 'Notify Slack on ' + obj + ' ' + event;
+            wf.Object_Name__c = obj;
+            wf.Trigger_Type__c = event;
+            wf.Condition_Logic__c = conditionJson;
+            upsert wf;
+
+            Workflow_Step__c step;
+            if (workflowId != null) {
+                step = [SELECT Id FROM Workflow_Step__c WHERE Workflow__c = :wf.Id ORDER BY Order__c ASC LIMIT 1];
+            } else {
+                step = new Workflow_Step__c();
+                step.Workflow__c = wf.Id;
+                step.Order__c = 1;
+            }
+            
+            step.Action_Type__c = action;
+            Map<String, String> config = new Map<String, String>{
+                'channel' => channel,
+                'message' => msgTemplate
+            };
+            step.Payload_Template__c = JSON.serialize(config);
+            upsert step;
+
+            // Dynamically deploy generic Apex trigger on the SObject if it doesn't already exist
+            if (String.isNotBlank(obj) && !SyncForceTriggerDeployer.isTriggerDeployed(obj)) {
+                SyncForceTriggerDeployer.deployTriggerAsync(obj);
+            }
+        } catch (Exception e) {
+            throw new AuraHandledException('Activation Error: ' + e.getMessage());
+        }
+    }
+
+    @AuraEnabled(cacheable=true)
+    public static List<Map<String, Object>> getObjectFields(String objectName) {
+        List<Map<String, Object>> options = new List<Map<String, Object>>();
+        try {
+            Map<String, SObjectField> fieldMap = Schema.getGlobalDescribe().get(objectName).getDescribe().fields.getMap();
+            for (String fieldName : fieldMap.keySet()) {
+                DescribeFieldResult fr = fieldMap.get(fieldName).getDescribe();
+                if (fr.isAccessible()) {
+                    Map<String, Object> fieldInfo = new Map<String, Object>{
+                        'label' => fr.getLabel(),
+                        'value' => fr.getName(),
+                        'type' => String.valueOf(fr.getType()).toLowerCase()
+                    };
+
+                    if (fr.getType() == DisplayType.PICKLIST) {
+                        List<Map<String, String>> picklistValues = new List<Map<String, String>>();
+                        for (Schema.PicklistEntry entry : fr.getPicklistValues()) {
+                            if (entry.isActive()) {
+                                picklistValues.add(new Map<String, String>{
+                                    'label' => entry.getLabel(),
+                                    'value' => entry.getValue()
+                                });
+                            }
+                        }
+                        fieldInfo.put('picklistValues', picklistValues);
+                    }
+                    options.add(fieldInfo);
+                }
+            }
+        } catch (Exception e) {
+            System.debug('Error fetching fields: ' + e.getMessage());
+        }
+        return options;
+    }
+
+    @AuraEnabled(cacheable=true)
+    public static List<Map<String, String>> getAllObjects() {
+        List<Map<String, String>> results = new List<Map<String, String>>();
+        Map<String, Schema.SObjectType> gd = Schema.getGlobalDescribe();
+        for (Schema.SObjectType sobjType : gd.values()) {
+            Schema.DescribeSObjectResult describe = sobjType.getDescribe();
+            String name = describe.getName();
+            if (describe.isQueryable() && describe.isCreateable() && describe.isUpdateable() && 
+                !describe.isCustomSetting() && !name.endsWith('Share') && !name.endsWith('History') && 
+                !name.endsWith('Feed') && !name.endsWith('ChangeEvent') && !name.endsWith('__mdt') && 
+                !name.endsWith('__x')) {
+                results.add(new Map<String, String>{
+                    'label' => describe.getLabel(),
+                    'value' => name
+                });
+            }
+        }
+        return results;
+    }
+
+    @AuraEnabled
+    public static List<Map<String, String>> getSlackChannels() {
+        try {
+            Connection__c slackConn = [SELECT Token__c FROM Connection__c WHERE Type__c = 'Slack' AND Status__c = 'Active' ORDER BY CreatedDate DESC LIMIT 1];
+            
+            HttpRequest req = new HttpRequest();
+            req.setEndpoint('https://slack.com/api/conversations.list?types=public_channel,private_channel');
+            req.setMethod('GET');
+            req.setHeader('Authorization', 'Bearer ' + slackConn.Token__c);
+
+            Http http = new Http();
+            HttpResponse res = http.send(req);
+            
+            List<Map<String, String>> options = new List<Map<String, String>>();
+            if (res.getStatusCode() == 200) {
+                Map<String, Object> body = (Map<String, Object>) JSON.deserializeUntyped(res.getBody());
+                if (body.get('ok') == true) {
+                    List<Object> channels = (List<Object>) body.get('channels');
+                    for (Object chObj : channels) {
+                        Map<String, Object> ch = (Map<String, Object>) chObj;
+                        options.add(new Map<String, String>{
+                            'label' => '#' + (String) ch.get('name'),
+                            'value' => (String) ch.get('id')
+                        });
+                    }
+                }
+            }
+            return options;
+        } catch (Exception e) {
+            return new List<Map<String, String>>();
+        }
+    }
+
+    @AuraEnabled
+    public static List<Map<String, String>> getSlackUsers() {
+        try {
+            Connection__c slackConn = [SELECT Token__c FROM Connection__c WHERE Type__c = 'Slack' AND Status__c = 'Active' ORDER BY CreatedDate DESC LIMIT 1];
+            
+            HttpRequest req = new HttpRequest();
+            req.setEndpoint('https://slack.com/api/users.list');
+            req.setMethod('GET');
+            req.setHeader('Authorization', 'Bearer ' + slackConn.Token__c);
+
+            Http http = new Http();
+            HttpResponse res = http.send(req);
+            
+            List<Map<String, String>> options = new List<Map<String, String>>();
+            if (res.getStatusCode() == 200) {
+                Map<String, Object> body = (Map<String, Object>) JSON.deserializeUntyped(res.getBody());
+                if (body.get('ok') == true) {
+                    List<Object> members = (List<Object>) body.get('members');
+                    for (Object memObj : members) {
+                        Map<String, Object> mem = (Map<String, Object>) memObj;
+                        Boolean isBot = (Boolean) mem.get('is_bot');
+                        if (isBot == null || !isBot) {
+                            String realName = (String) mem.get('real_name');
+                            String name = (String) mem.get('name');
+                            String displayName = String.isNotBlank(realName) ? realName : name;
+                            options.add(new Map<String, String>{
+                                'label' => '@' + displayName,
+                                'value' => (String) mem.get('id')
+                            });
+                        }
+                    }
+                }
+            }
+            return options;
+        } catch (Exception e) {
+            return new List<Map<String, String>>();
+        }
+    }
+    /**
+     * Debug method - tests the full Slack Invite flow for a given email and channel.
+     * Call via Anonymous Apex: SyncForceController.testSlackInvite('test@example.com', 'C12345');
+     */
+    @AuraEnabled
+    public static Map<String, String> testSlackInvite(String email, String channelId) {
+        Map<String, String> result = new Map<String, String>();
+        try {
+            Connection__c slackConn = [SELECT Token__c FROM Connection__c WHERE Type__c = 'Slack' AND Status__c = 'Active' ORDER BY CreatedDate DESC LIMIT 1];
+            String token = slackConn.Token__c;
+            result.put('token_prefix', token.left(12) + '...');
+            
+            // Step 1: Lookup user by email
+            HttpRequest req = new HttpRequest();
+            req.setEndpoint('https://slack.com/api/users.lookupByEmail?email=' + EncodingUtil.urlEncode(email, 'UTF-8'));
+            req.setMethod('GET');
+            req.setHeader('Authorization', 'Bearer ' + token);
+            HttpResponse res = new Http().send(req);
+            
+            result.put('lookup_status', String.valueOf(res.getStatusCode()));
+            result.put('lookup_body', res.getBody().left(500));
+            
+            if (res.getStatusCode() == 200) {
+                Map<String, Object> responseMap = (Map<String, Object>) JSON.deserializeUntyped(res.getBody());
+                if (responseMap.get('ok') == true) {
+                    Map<String, Object> userMap = (Map<String, Object>) responseMap.get('user');
+                    String userId = (String) userMap.get('id');
+                    result.put('user_id', userId);
+                    
+                    // Step 2: Invite to channel
+                    HttpRequest req2 = new HttpRequest();
+                    req2.setEndpoint('https://slack.com/api/conversations.invite');
+                    req2.setMethod('POST');
+                    req2.setHeader('Authorization', 'Bearer ' + token);
+                    req2.setHeader('Content-Type', 'application/json; charset=utf-8');
+                    req2.setBody(JSON.serialize(new Map<String, String>{ 'channel' => channelId, 'users' => userId }));
+                    HttpResponse res2 = new Http().send(req2);
+                    result.put('invite_status', String.valueOf(res2.getStatusCode()));
+                    result.put('invite_body', res2.getBody().left(500));
+                } else {
+                    result.put('lookup_error', (String) responseMap.get('error'));
+                }
+            }
+        } catch (Exception e) {
+            result.put('exception', e.getMessage());
+        }
+        return result;
+    }
+
+    @AuraEnabled
+    public static List<Map<String, String>> getGoogleDriveFolders() {
+        List<Map<String, String>> options = new List<Map<String, String>>();
+        try {
+            Connection__c conn = [SELECT Id, Token__c, Refresh_Token__c FROM Connection__c WHERE Type__c = 'Google Drive' AND Status__c = 'Active' ORDER BY CreatedDate DESC LIMIT 1];
+            
+            String token = conn.Token__c;
+            HttpResponse res = fetchFoldersRequest(token);
+            
+            if (res.getStatusCode() == 401 && String.isNotBlank(conn.Refresh_Token__c) && !conn.Refresh_Token__c.startsWith('mock_')) {
+                token = SyncForceEngine.refreshGoogleDriveToken(conn.Id);
+                res = fetchFoldersRequest(token);
+            }
+            
+            SyncForceEngine.updateRefreshedConnections();
+            
+            if (res.getStatusCode() == 200) {
+                Map<String, Object> body = (Map<String, Object>) JSON.deserializeUntyped(res.getBody());
+                List<Object> files = (List<Object>) body.get('files');
+                if (files != null) {
+                    for (Object fileObj : files) {
+                        Map<String, Object> f = (Map<String, Object>) fileObj;
+                        options.add(new Map<String, String>{
+                            'label' => (String) f.get('name'),
+                            'value' => (String) f.get('id')
+                        });
+                    }
+                }
+            } else {
+                System.debug('Google Drive folder query failed: ' + res.getStatusCode() + ' ' + res.getBody());
+                options.add(new Map<String, String>{
+                    'label' => 'Mock Salesforce Uploads Folder',
+                    'value' => 'mock_folder_123'
+                });
+            }
+        } catch (Exception e) {
+            System.debug('Error getting Google Drive folders: ' + e.getMessage());
+            options.add(new Map<String, String>{
+                'label' => 'Mock Salesforce Uploads Folder',
+                'value' => 'mock_folder_123'
+            });
+        }
+        return options;
+    }
+
+    private static HttpResponse fetchFoldersRequest(String token) {
+        HttpRequest req = new HttpRequest();
+        String query = 'mimeType=\'application/vnd.google-apps.folder\' and trashed=false';
+        req.setEndpoint('https://www.googleapis.com/drive/v3/files?q=' + EncodingUtil.urlEncode(query, 'UTF-8') + '&fields=files(id,name)&pageSize=100');
+        req.setMethod('GET');
+        req.setHeader('Authorization', 'Bearer ' + token);
+        
+        Http http = new Http();
+        return http.send(req);
+    }
+}

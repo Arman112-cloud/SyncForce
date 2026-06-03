@@ -1,0 +1,1816 @@
+<template>
+    <div class="sf-container">
+        <!-- Sidebar -->
+        <aside class="sf-sidebar">
+            <div class="logo-block">
+                <div class="logo-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="18"
+                        height="18">
+                        <path fill-rule="evenodd"
+                            d="M14.615 1.595a.75.75 0 01.359.852L12.982 9.75h7.268a.75.75 0 01.548 1.262l-10.5 11.25a.75.75 0 01-1.272-.71l1.992-7.302H3.75a.75.75 0 01-.548-1.262l10.5-11.25a.75.75 0 01.913-.143z"
+                            clip-rule="evenodd" />
+                    </svg>
+                </div>
+                <div class="logo-text-wrapper">
+                    <div class="logo-name">SyncForce</div>
+                    <div class="logo-badge">MVP</div>
+                </div>
+            </div>
+            <nav class="sb-section">
+                <div class="sb-label">Platform</div>
+                <div class={workflowsNavClass} onclick={handleNav} data-page="workflows">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="16"
+                        height="16" class="slds-m-right_x-small icon-svg">
+                        <path fill-rule="evenodd"
+                            d="M14.615 1.595a.75.75 0 01.359.852L12.982 9.75h7.268a.75.75 0 01.548 1.262l-10.5 11.25a.75.75 0 01-1.272-.71l1.992-7.302H3.75a.75.75 0 01-.548-1.262l10.5-11.25a.75.75 0 01.913-.143z"
+                            clip-rule="evenodd" />
+                    </svg>
+                    <span>Workflows</span> <span class="sb-badge">{workflowCount}</span>
+                </div>
+                <div class={newWorkflowNavClass} onclick={handleNav} data-page="builder">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="16"
+                        height="16" class="slds-m-right_x-small icon-svg">
+                        <path fill-rule="evenodd"
+                            d="M12 3.75a.75.75 0 01.75.75v6.75h6.75a.75.75 0 010 1.5h-6.75v6.75a.75.75 0 01-1.5 0v-6.75H4.5a.75.75 0 010-1.5h6.75V4.5a.75.75 0 01.75-.75z"
+                            clip-rule="evenodd" />
+                    </svg>
+                    <span>New workflow</span>
+                </div>
+            </nav>
+            <nav class="sb-section">
+                <div class="sb-label">System</div>
+                <div class={connectionsNavClass} onclick={handleNav} data-page="connections">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="16"
+                        height="16" class="slds-m-right_x-small icon-svg">
+                        <path fill-rule="evenodd"
+                            d="M19.902 4.098a3.75 3.75 0 00-5.304 0l-4.5 4.5a3.75 3.75 0 001.035 6.037.75.75 0 01-.646 1.353 5.25 5.25 0 01-1.449-8.45l4.5-4.5a5.25 5.25 0 117.424 7.424l-1.757 1.757a.75.75 0 11-1.06-1.06l1.757-1.757a3.75 3.75 0 000-5.304zm-7.389 4.267a.75.75 0 011-.585 5.25 5.25 0 011.449 8.45l-4.5 4.5a5.25 5.25 0 11-7.424-7.424l1.757-1.757a.75.75 0 111.06 1.06l-1.757 1.757a3.75 3.75 0 105.304 5.304l4.5-4.5a3.75 3.75 0 00-1.035-6.037.75.75 0 01-.354-.913z"
+                            clip-rule="evenodd" />
+                    </svg>
+                    <span>Connections</span><span class="sb-badge-blue">{connectionCount}</span>
+                </div>
+                <div class={logsNavClass} onclick={handleNav} data-page="logs">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="16"
+                        height="16" class="slds-m-right_x-small icon-svg">
+                        <path fill-rule="evenodd"
+                            d="M3 6a3 3 0 013-3h12a3 3 0 013 3v12a3 3 0 01-3 3H6a3 3 0 01-3-3V6zm14.25 6a.75.75 0 01-.75.75h-5.5a.75.75 0 010-1.5h5.5a.75.75 0 01.75.75zm0-4.5a.75.75 0 01-.75.75h-5.5a.75.75 0 010-1.5h5.5a.75.75 0 01.75.75zm0 9a.75.75 0 01-.75.75h-5.5a.75.75 0 010-1.5h5.5a.75.75 0 01.75.75zM7.5 7.5a.75.75 0 100-1.5.75.75 0 000 1.5zm0 4.5a.75.75 0 100-1.5.75.75 0 000 1.5zm0 4.5a.75.75 0 100-1.5.75.75 0 000 1.5z"
+                            clip-rule="evenodd" />
+                    </svg>
+                    <span>Execution logs</span><span class="sb-badge-red">{logCount}</span>
+                </div>
+                <div class={dashboardNavClass} onclick={handleNav} data-page="dashboard">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="16"
+                        height="16" class="slds-m-right_x-small icon-svg">
+                        <path fill-rule="evenodd"
+                            d="M2.25 13.5a8.25 8.25 0 018.25-8.25.75.75 0 01.75.75v6.75H18a.75.75 0 01.75.75 8.25 8.25 0 01-16.5 0z"
+                            clip-rule="evenodd" />
+                        <path fill-rule="evenodd"
+                            d="M12.75 3a.75.75 0 01.75-.75 8.25 8.25 0 018.25 8.25.75.75 0 01-.75.75h-7.5a.75.75 0 01-.75-.75V3z"
+                            clip-rule="evenodd" />
+                    </svg>
+                    <span>Dashboard</span>
+                </div>
+            </nav>
+            <footer class="sf-sidebar-footer">
+                <div class="avatar">AD</div>
+                <div style="flex: 1;">
+                    <div style="color: #fff; font-size: 12px; font-weight: 500;">Admin</div>
+                    <div style="color: rgba(255, 255, 255, 0.35); font-size: 10px;">Production</div>
+                </div>
+                <lightning-icon icon-name="utility:settings" size="xx-small" class="icon-white"></lightning-icon>
+            </footer>
+        </aside>
+
+        <main class="sf-main">
+            <header class="sf-topbar">
+                <div class="topbar-title">{currentPageTitle}</div>
+            </header>
+
+            <div class={contentClass}>
+                <!-- DASHBOARD PAGE -->
+                <template if:true={isDashboard}>
+                    <div class="page-active">
+                        <div class="page-header">
+                            <h1 class="page-title">Analytics</h1>
+                            <p class="page-subtitle">Track your automation performance in real-time.</p>
+                        </div>
+                        <div class="stat-grid">
+                            <div class="stat-card">
+                                <div class="stat-label">TOTAL RUNS</div>
+                                <div class="stat-value">{totalRuns}</div>
+                                <div style="font-size: 11px; color: var(--green);">+12% from last week</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-label">SUCCESS RATE</div>
+                                <div class="stat-value">98.4%</div>
+                                <div style="font-size: 11px; color: var(--ink-30);">Across all workflows</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-label">ACTIVE AUTOMATIONS</div>
+                                <div class="stat-value">{activeWorkflows}</div>
+                                <div style="font-size: 11px; color: var(--ink-30);">Currently listening</div>
+                            </div>
+                        </div>
+                        <div
+                            style="background: white; border: 1px solid var(--ink-10); border-radius: var(--r-lg); padding: 24px; height: 320px; display: flex; align-items: center; justify-content: center;">
+                            <div style="text-align: center; color: var(--ink-30);"><lightning-icon
+                                    icon-name="utility:graph" size="large"
+                                    class="slds-m-bottom_medium"></lightning-icon>
+                                <p style="font-weight: 500;">Automation Volume (Past 7 Days)</p>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+
+                <!-- WORKFLOWS PAGE -->
+                <template if:true={isWorkflows}>
+                    <div
+                        style="background: #FAFAFA; min-height: 100%; border-radius: var(--r-xl); padding-bottom: 60px;">
+                        <!-- Custom Topbar for Workflows -->
+                        <div
+                            style="display: flex; align-items: center; justify-content: space-between; padding: 20px 32px; background: white; border-bottom: 1px solid var(--ink-10); border-radius: var(--r-xl) var(--r-xl) 0 0;">
+                            <h1
+                                style="font-family: var(--font-h); font-size: 16px; font-weight: 800; color: var(--ink);">
+                                Workflows</h1>
+                            <div style="display: flex; gap: 8px;">
+                                <button class="pill-btn" onclick={handleNav} data-page="logs">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24"
+                                        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                        stroke-linejoin="round" class="slds-m-right_xx-small">
+                                        <line x1="8" y1="6" x2="21" y2="6"></line>
+                                        <line x1="8" y1="12" x2="21" y2="12"></line>
+                                        <line x1="8" y1="18" x2="21" y2="18"></line>
+                                        <line x1="3" y1="6" x2="3.01" y2="6"></line>
+                                        <line x1="3" y1="12" x2="3.01" y2="12"></line>
+                                        <line x1="3" y1="18" x2="3.01" y2="18"></line>
+                                    </svg>
+                                    Logs
+                                </button>
+                                <button class="pill-btn primary" onclick={handleNav} data-page="builder">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24"
+                                        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                        stroke-linejoin="round" class="slds-m-right_xx-small">
+                                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                                    </svg>
+                                    New workflow
+                                </button>
+                                <button class="pill-btn" style="padding: 6px 10px;">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
+                                        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                        stroke-linejoin="round">
+                                        <circle cx="12" cy="12" r="1"></circle>
+                                        <circle cx="19" cy="12" r="1"></circle>
+                                        <circle cx="5" cy="12" r="1"></circle>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="sf-content">
+                            <div class="page-header slds-m-bottom_large">
+                                <h1 class="page-title">Your workflows</h1>
+                                <p class="page-subtitle">Automated connections between your platforms</p>
+                            </div>
+
+                            <div class="wf-grid-v2">
+                                <template for:each={workflows} for:item="wf">
+                                    <div key={wf.Id} class="wf-card-v2">
+                                        <div class="icon-tile-v2">
+                                            <lightning-icon icon-name={wf.iconName} size="small"
+                                                style="--slds-c-icon-color-foreground: currentColor;"></lightning-icon>
+                                        </div>
+                                        <div class="wf-details-v2">
+                                            <div class="wf-title-v2">{wf.Name}</div>
+                                            <div class="wf-subtitle-v2">SF {wf.Object_Name__c} &middot;
+                                                {wf.Trigger_Type__c} &rarr; {wf.targetApp} &middot; {wf.actionLabel}
+                                            </div>
+                                        </div>
+                                        <div class="wf-badges-v2">
+                                            <span class="badge-app-v2 sf">
+                                                <svg viewBox="0 0 273 191" width="12" height="12" fill="currentColor"
+                                                    xmlns="http://www.w3.org/2000/svg" class="slds-m-right_xx-small">
+                                                    <path
+                                                        d="m113 21.3c8.78-9.14 21-14.8 34.5-14.8 18 0 33.6 10 42 24.9a58 58 0 0 1 23.7-5.05c32.4 0 58.7 26.5 58.7 59.2s-26.3 59.2-58.7 59.2c-3.96 0-7.82-0.398-11.6-1.15-7.35 13.1-21.4 22-37.4 22a42.7 42.7 0 0 1-18.8-4.32c-7.45 17.5-24.8 29.8-45 29.8-21.1 0-39-13.3-45.9-32a45.1 45.1 0 0 1-9.34 0.972c-25.1 0-45.4-20.6-45.4-45.9 0-17 9.14-31.8 22.7-39.8a52.6 52.6 0 0 1-4.35-21c0-29.2 23.7-52.8 52.9-52.8 17.1 0 32.4 8.15 42 20.8" />
+                                                </svg>
+                                                SF
+                                            </span>
+                                            <span class={wf.appBadgeClass}>
+                                                <template if:true={wf.isGoogleCalendar}>
+                                                    <svg viewBox="0 0 24 24" width="12" height="12"
+                                                        xmlns="http://www.w3.org/2000/svg"
+                                                        class="slds-m-right_xx-small">
+                                                        <rect width="24" height="24" rx="4" fill="#4285F4" />
+                                                        <path fill="#FFFFFF" d="M19 19H5V8h14v11z" />
+                                                        <text x="12" y="16" text-anchor="middle" font-size="8" font-family="Arial" fill="#4285F4" font-weight="bold">31</text>
+                                                    </svg>
+                                                </template>
+                                                <template if:true={wf.isSlack}>
+                                                    <svg viewBox="0 0 2447.6 2452.5" width="12" height="12"
+                                                        xmlns="http://www.w3.org/2000/svg"
+                                                        class="slds-m-right_xx-small">
+                                                        <g>
+                                                            <path
+                                                                d="m897.4 0c-135.3.1-244.8 109.9-244.7 245.2-.1 135.3 109.5 245.1 244.8 245.2h244.8v-245.1c.1-135.3-109.5-245.1-244.9-245.3.1 0 .1 0 0 0m0 654h-652.6c-135.3.1-244.9 109.9-244.8 245.2-.2 135.3 109.4 245.1 244.7 245.3h652.7c135.3-.1 244.9-109.9 244.8-245.2.1-135.4-109.5-245.2-244.8-245.3z"
+                                                                fill="#36c5f0" />
+                                                            <path
+                                                                d="m2447.6 899.2c.1-135.3-109.5-245.1-244.8-245.2-135.3.1-244.9 109.9-244.8 245.2v245.3h244.8c135.3-.1 244.9-109.9 244.8-245.3zm-652.7 0v-654c.1-135.2-109.4-245-244.7-245.2-135.3.1-244.9 109.9-244.8 245.2v654c-.2 135.3 109.4 245.1 244.7 245.3 135.3-.1 244.9-109.9 244.8-245.3z"
+                                                                fill="#2eb67d" />
+                                                            <path
+                                                                d="m1550.1 2452.5c135.3-.1 244.9-109.9 244.8-245.2.1-135.3-109.5-245.1-244.8-245.2h-244.8v245.2c-.1 135.2 109.5 245 244.8 245.2zm0-654.1h652.7c135.3-.1 244.9-109.9 244.8-245.2.2-135.3-109.4-245.1-244.7-245.3h-652.7c-135.3.1-244.9 109.9-244.8 245.2-.1 135.4 109.4 245.2 244.7 245.3z"
+                                                                fill="#ecb22e" />
+                                                            <path
+                                                                d="m0 1553.2c-.1 135.3 109.5 245.1 244.8 245.2 135.3-.1 244.9-109.9 244.8-245.2v-245.2h-244.8c-135.3.1-244.9 109.9-244.8 245.2zm652.7 0v654c-.2 135.3 109.4 245.1 244.7 245.3 135.3-.1 244.9-109.9 244.8-245.2v-653.9c.2-135.3-109.4-245.1-244.7-245.3-135.4 0-244.9 109.8-244.8 245.1 0 0 0 .1 0 0"
+                                                                fill="#e01e5a" />
+                                                        </g>
+                                                    </svg>
+                                                </template>
+                                                <template if:true={wf.isGoogleDrive}>
+                                                    <svg viewBox="0 0 87.3 78" width="12" height="12"
+                                                        xmlns="http://www.w3.org/2000/svg"
+                                                        class="slds-m-right_xx-small">
+                                                        <path fill="#0066da"
+                                                            d="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3L27.5 53H0c0 1.55.4 3.1 1.2 4.5z" />
+                                                        <path fill="#00ac47"
+                                                            d="M43.65 25 29.9 1.2c-1.35.8-2.5 1.9-3.3 3.3l-25.4 44A9.06 9.06 0 0 0 0 53h27.5z" />
+                                                        <path fill="#ea4335"
+                                                            d="M73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75L86.1 57.5c.8-1.4 1.2-2.95 1.2-4.5H59.798l5.852 11.5z" />
+                                                        <path fill="#00832d"
+                                                            d="M43.65 25 57.4 1.2C56.05.4 54.5 0 52.9 0H34.4c-1.6 0-3.15.45-4.5 1.2z" />
+                                                        <path fill="#2684fc"
+                                                            d="M59.8 53H27.5L13.75 76.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" />
+                                                        <path fill="#ffba00"
+                                                            d="m73.4 26.5-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3L43.65 25 59.8 53h27.45c0-1.55-.4-3.1-1.2-4.5z" />
+                                                    </svg>
+                                                </template>
+                                                <template if:true={wf.isGmail}>
+                                                    <svg viewBox="0 0 24 24" width="12" height="12"
+                                                        xmlns="http://www.w3.org/2000/svg"
+                                                        class="slds-m-right_xx-small">
+                                                        <path
+                                                            d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2z"
+                                                            fill="#E2E8F0" />
+                                                        <path
+                                                            d="M22 6c0-1.1-.9-2-2-2h-3.5L12 8.5 7.5 4H4c-1.1 0-2 .9-2 2v2l10 7.5L22 8V6z"
+                                                            fill="#EA4335" />
+                                                        <path d="M2 8v10c0 1.1.9 2 2 2h3V9.5L2 8z" fill="#4285F4" />
+                                                        <path d="M22 8l-5 1.5V20h3c1.1 0 2-.9 2-2V8z" fill="#34A853" />
+                                                        <path d="M17 9.5V20h-3v-7.5l3-3z" fill="#FBBC05" />
+                                                    </svg>
+                                                </template>
+                                                <template if:true={wf.isHubSpot}>
+                                                    <svg viewBox="0 0 24 24" width="12" height="12"
+                                                        xmlns="http://www.w3.org/2000/svg"
+                                                        class="slds-m-right_xx-small">
+                                                        <circle cx="12" cy="12" r="12" fill="#FF7A59" />
+                                                        <path
+                                                            d="M18.164 7.93V5.084a2.198 2.198 0 001.267-1.978v-.067A2.2 2.2 0 0017.238.845h-.067a2.2 2.2 0 00-2.193 2.193v.067a2.196 2.196 0 001.252 1.973l.013.006v2.852a6.22 6.22 0 00-2.969 1.31l.012-.01-7.828-6.095A2.497 2.497 0 104.3 4.656l-.012.006 7.697 5.991a6.176 6.176 0 00-1.038 3.446c0 1.343.425 2.588 1.147 3.607l-.013-.02-2.342 2.343a1.968 1.968 0 00-.58-.095h-.002a2.033 2.033 0 102.033 2.033 1.978 1.978 0 00-.1-.595l.005.014 2.317-2.317a6.247 6.247 0 104.782-11.134l-.036-.005zm-.964 9.378a3.206 3.206 0 113.215-3.207v.002a3.206 3.206 0 01-3.207 3.207z"
+                                                            fill="#FFFFFF" />
+                                                    </svg>
+                                                </template>
+                                                <template if:true={wf.isQuickBooks}>
+                                                    <svg viewBox="0 0 24 24" width="12" height="12"
+                                                        xmlns="http://www.w3.org/2000/svg"
+                                                        class="slds-m-right_xx-small">
+                                                        <path
+                                                            d="M12 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0zm.642 4.1335c.9554 0 1.7296.776 1.7296 1.7332v9.0667h1.6c1.614 0 2.9275-1.3156 2.9275-2.933 0-1.6173-1.3136-2.9333-2.9276-2.9333h-.6654V7.3334h.6654c2.5722 0 4.6577 2.0897 4.6577 4.667 0 2.5774-2.0855 4.6666-4.6577 4.6666H12.642zM7.9837 7.333h3.3291v12.533c-.9555 0-1.73-.7759-1.73-1.7332V9.0662H7.9837c-1.6146 0-2.9277 1.316-2.9277 2.9334 0 1.6175 1.3131 2.9333 2.9277 2.9333h.6654v1.7332h-.6654c-2.5725 0-4.6577-2.0892-4.6577-4.6665 0-2.5771 2.0852-4.6666 4.6577-4.6666Z"
+                                                            fill="#2CA01C" />
+                                                    </svg>
+                                                </template>
+                                                <template if:true={wf.isJira}>
+                                                    <svg viewBox="0 0 24 24" width="12" height="12"
+                                                        xmlns="http://www.w3.org/2000/svg"
+                                                        class="slds-m-right_xx-small">
+                                                        <path
+                                                            d="M11.571 11.513H0a5.218 5.218 0 0 0 5.232 5.215h2.13v2.057A5.215 5.215 0 0 0 12.575 24V12.518a1.005 1.005 0 0 0-1.005-1.005zm5.723-5.756H5.736a5.215 5.215 0 0 0 5.215 5.214h2.129v2.058a5.218 5.218 0 0 0 5.215 5.214V6.758a1.001 1.001 0 0 0-1.001-1.001zM23.013 0H11.455a5.215 5.215 0 0 0 5.215 5.215h2.129v2.057A5.215 5.215 0 0 0 24 12.483V1.005A1.001 1.001 0 0 0 23.013 0Z"
+                                                            fill="#0052CC" />
+                                                    </svg>
+                                                </template>
+                                                {wf.targetApp}
+                                            </span>
+                                            <span class={wf.statusClass}>
+                                                <div class={wf.statusDotClass}></div> {wf.Status__c}
+                                            </span>
+                                            <span class="wf-runs-v2">0 runs</span>
+                                        </div>
+                                        <div class="wf-actions-v2">
+                                            <button class="action-icon-btn" onclick={handleEditWorkflow} data-id={wf.Id}
+                                                title="Edit">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+                                                    viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                    <path
+                                                        d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7">
+                                                    </path>
+                                                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z">
+                                                    </path>
+                                                </svg>
+                                            </button>
+                                            <button class="action-icon-btn" onclick={handleToggleStatus} data-id={wf.Id}
+                                                title={wf.toggleStatusLabel}>
+                                                <template if:true={wf.isActive}>
+                                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+                                                        viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                        <rect x="6" y="4" width="4" height="16"></rect>
+                                                        <rect x="14" y="4" width="4" height="16"></rect>
+                                                    </svg>
+                                                </template>
+                                                <template if:false={wf.isActive}>
+                                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+                                                        viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                        <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                                                    </svg>
+                                                </template>
+                                            </button>
+                                            <button class="action-icon-btn delete" onclick={handleDeleteWorkflow}
+                                                data-id={wf.Id} title="Delete">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+                                                    viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                    <polyline points="3 6 5 6 21 6"></polyline>
+                                                    <path
+                                                        d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2">
+                                                    </path>
+                                                    <line x1="10" y1="11" x2="10" y2="17"></line>
+                                                    <line x1="14" y1="11" x2="14" y2="17"></line>
+                                                </svg>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+
+                <template if:true={isBuilder}>
+                    <!-- Stepper & Setup container for Step 1 & 2 -->
+                    <template if:false={isBuilderStep3}>
+                        <div class="page-active slds-p-around_large"
+                            style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: calc(100vh - 120px); background: #FAF9F6; width: 100%;">
+
+                            <!-- Stepper Header -->
+                            <div class="stepper-container"
+                                style="max-width: 600px; width: 100%; margin-bottom: 40px; display: flex; align-items: center; justify-content: center; gap: 0;">
+                                <div class={step1Class}>
+                                    <div class="step-circle"
+                                        style="width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; margin-bottom: 12px; transition: all 0.3s ease;">
+                                        <template if:true={isStep1Completed}>&check;</template>
+                                        <template if:false={isStep1Completed}>1</template>
+                                    </div>
+                                    <div class="step-label"
+                                        style="font-weight: 700; font-size: 11px; color: #475569; text-transform: uppercase;">
+                                        CHOOSE APP</div>
+                                </div>
+                                <div class={stepLine1Class}
+                                    style="width: 100px; height: 2.5px; margin: -20px 0 0 0; transition: all 0.3s ease;">
+                                </div>
+                                <div class={step2Class}>
+                                    <div class="step-circle"
+                                        style="width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; margin-bottom: 12px; transition: all 0.3s ease;">
+                                        <template if:true={isStep2Completed}>&check;</template>
+                                        <template if:false={isStep2Completed}>2</template>
+                                    </div>
+                                    <div class="step-label"
+                                        style="font-weight: 700; font-size: 11px; color: #475569; text-transform: uppercase;">
+                                        AUTHENTICATE</div>
+                                </div>
+                                <div class={stepLine2Class}
+                                    style="width: 100px; height: 2.5px; margin: -20px 0 0 0; transition: all 0.3s ease;">
+                                </div>
+                                <div class={step3Class}>
+                                    <div class="step-circle"
+                                        style="width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; margin-bottom: 12px; transition: all 0.3s ease;">
+                                        3</div>
+                                    <div class="step-label"
+                                        style="font-weight: 700; font-size: 11px; color: #475569; text-transform: uppercase;">
+                                        WORKFLOW</div>
+                                </div>
+                            </div>
+
+                            <!-- Centered Card -->
+                            <div class="builder-auth-card"
+                                style="max-width: 650px; width: 100%; background: white; border-radius: 16px; border: 1px solid #E2E8F0; padding: 40px; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05); text-align: center; transition: all 0.3s ease;">
+
+                                <!-- STEP 1: CHOOSE APP -->
+                                <template if:true={isBuilderStep1}>
+                                    <h2 style="font-size: 24px; font-weight: 800; color: #0F172A; margin-bottom: 8px;">
+                                        Select destination app</h2>
+                                    <p style="font-size: 14px; color: #64748B; margin-bottom: 32px;">Choose which
+                                        application you want to send Salesforce updates to.</p>
+
+                                    <!-- Search input wrapper -->
+                                    <div class="search-apps-wrapper"
+                                        style="margin-bottom: 24px; position: relative; width: 100%;">
+                                        <div
+                                            style="position: absolute; left: 16px; top: 50%; transform: translateY(-50%); display: flex; align-items: center; pointer-events: none; color: #94A3B8;">
+                                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                                                stroke-width="2.5" stroke="currentColor"
+                                                style="width: 18px; height: 18px;">
+                                                <path stroke-linecap="round" stroke-linejoin="round"
+                                                    d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.637 10.636z" />
+                                            </svg>
+                                        </div>
+                                        <input type="text" class="app-search-input"
+                                            placeholder="Search integration apps..." value={appSearchKey}
+                                            oninput={handleAppSearchChange} onkeydown={handleAppSearchKeyDown}
+                                            style="width: 100%; height: 46px; padding: 12px 16px 12px 46px; border: 1.5px solid #E2E8F0; border-radius: 12px; font-size: 14px; outline: none; transition: all 0.2s ease; box-shadow: 0 2px 4px rgba(0,0,0,0.02); font-weight: 500;" />
+                                    </div>
+
+                                    <div class="app-grid"
+                                        style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; width: 100%;">
+                                        <template for:each={filteredApps} for:item="app">
+                                            <div key={app.name} class="app-tile" onclick={handleAppSelect}
+                                                data-name={app.name}
+                                                style="cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 24px; border: 1px solid #E2E8F0; border-radius: 12px; transition: all 0.2s ease;">
+                                                <div class={app.iconClass} style={app.iconStyle}>
+                                                    <template if:true={app.isSlack}>
+                                                        <svg viewBox="0 0 2447.6 2452.5" width="24" height="24"
+                                                            xmlns="http://www.w3.org/2000/svg">
+                                                            <g>
+                                                                <path
+                                                                    d="m897.4 0c-135.3.1-244.8 109.9-244.7 245.2-.1 135.3 109.5 245.1 244.8 245.2h244.8v-245.1c.1-135.3-109.5-245.1-244.9-245.3.1 0 .1 0 0 0m0 654h-652.6c-135.3.1-244.9 109.9-244.8 245.2-.2 135.3 109.4 245.1 244.7 245.3h652.7c135.3-.1 244.9-109.9 244.8-245.2.1-135.4-109.5-245.2-244.8-245.3z"
+                                                                    fill="#36c5f0" />
+                                                                <path
+                                                                    d="m2447.6 899.2c.1-135.3-109.5-245.1-244.8-245.2-135.3.1-244.9 109.9-244.8 245.2v245.3h244.8c135.3-.1 244.9-109.9 244.8-245.3zm-652.7 0v-654c.1-135.2-109.4-245-244.7-245.2-135.3.1-244.9 109.9-244.8 245.2v654c-.2 135.3 109.4 245.1 244.7 245.3 135.3-.1 244.9-109.9 244.8-245.3z"
+                                                                    fill="#2eb67d" />
+                                                                <path
+                                                                    d="m1550.1 2452.5c135.3-.1 244.9-109.9 244.8-245.2.1-135.3-109.5-245.1-244.8-245.2h-244.8v245.2c-.1 135.2 109.5 245 244.8 245.2zm0-654.1h652.7c135.3-.1 244.9-109.9 244.8-245.2.2-135.3-109.4-245.1-244.7-245.3h-652.7c-135.3.1-244.9 109.9-244.8 245.2-.1 135.4 109.4 245.2 244.7 245.3z"
+                                                                    fill="#ecb22e" />
+                                                                <path
+                                                                    d="m0 1553.2c-.1 135.3 109.5 245.1 244.8 245.2 135.3-.1 244.9-109.9 244.8-245.2v-245.2h-244.8c-135.3.1-244.9 109.9-244.8 245.2zm652.7 0v654c-.2 135.3 109.4 245.1 244.7 245.3 135.3-.1 244.9-109.9 244.8-245.2v-653.9c.2-135.3-109.4-245.1-244.7-245.3-135.4 0-244.9 109.8-244.8 245.1 0 0 0 .1 0 0"
+                                                                    fill="#e01e5a" />
+                                                            </g>
+                                                        </svg>
+                                                    </template>
+                                                    <template if:true={app.isGmail}>
+                                                        <svg viewBox="0 0 24 24" width="24" height="24"
+                                                            xmlns="http://www.w3.org/2000/svg">
+                                                            <path
+                                                                d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2z"
+                                                                fill="#E2E8F0" />
+                                                            <path
+                                                                d="M22 6c0-1.1-.9-2-2-2h-3.5L12 8.5 7.5 4H4c-1.1 0-2 .9-2 2v2l10 7.5L22 8V6z"
+                                                                fill="#EA4335" />
+                                                            <path d="M2 8v10c0 1.1.9 2 2 2h3V9.5L2 8z" fill="#4285F4" />
+                                                            <path d="M22 8l-5 1.5V20h3c1.1 0 2-.9 2-2V8z"
+                                                                fill="#34A853" />
+                                                            <path d="M17 9.5V20h-3v-7.5l3-3z" fill="#FBBC05" />
+                                                        </svg>
+                                                    </template>
+                                                    <template if:true={app.isGoogleDrive}>
+                                                        <svg viewBox="0 0 87.3 78" width="24" height="24"
+                                                            xmlns="http://www.w3.org/2000/svg">
+                                                            <path fill="#0066da"
+                                                                d="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3L27.5 53H0c0 1.55.4 3.1 1.2 4.5z" />
+                                                            <path fill="#00ac47"
+                                                                d="M43.65 25 29.9 1.2c-1.35.8-2.5 1.9-3.3 3.3l-25.4 44A9.06 9.06 0 0 0 0 53h27.5z" />
+                                                            <path fill="#ea4335"
+                                                                d="M73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75L86.1 57.5c.8-1.4 1.2-2.95 1.2-4.5H59.798l5.852 11.5z" />
+                                                            <path fill="#00832d"
+                                                                d="M43.65 25 57.4 1.2C56.05.4 54.5 0 52.9 0H34.4c-1.6 0-3.15.45-4.5 1.2z" />
+                                                            <path fill="#2684fc"
+                                                                d="M59.8 53H27.5L13.75 76.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" />
+                                                            <path fill="#ffba00"
+                                                                d="m73.4 26.5-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3L43.65 25 59.8 53h27.45c0-1.55-.4-3.1-1.2-4.5z" />
+                                                        </svg>
+                                                    </template>
+                                                    <template if:true={app.isJira}>
+                                                        <svg viewBox="0 0 24 24" width="24" height="24"
+                                                            xmlns="http://www.w3.org/2000/svg">
+                                                            <path
+                                                                d="M11.571 11.513H0a5.218 5.218 0 0 0 5.232 5.215h2.13v2.057A5.215 5.215 0 0 0 12.575 24V12.518a1.005 1.005 0 0 0-1.005-1.005zm5.723-5.756H5.736a5.215 5.215 0 0 0 5.215 5.214h2.129v2.058a5.218 5.218 0 0 0 5.215 5.214V6.758a1.001 1.001 0 0 0-1.001-1.001zM23.013 0H11.455a5.215 5.215 0 0 0 5.215 5.215h2.129v2.057A5.215 5.215 0 0 0 24 12.483V1.005A1.001 1.001 0 0 0 23.013 0Z"
+                                                                fill="#0052CC" />
+                                                        </svg>
+                                                    </template>
+                                                    <template if:true={app.isHubSpot}>
+                                                        <svg viewBox="0 0 24 24" width="24" height="24"
+                                                            xmlns="http://www.w3.org/2000/svg">
+                                                            <circle cx="12" cy="12" r="12" fill="#FF7A59" />
+                                                            <path
+                                                                d="M18.164 7.93V5.084a2.198 2.198 0 001.267-1.978v-.067A2.2 2.2 0 0017.238.845h-.067a2.2 2.2 0 00-2.193 2.193v.067a2.196 2.196 0 001.252 1.973l.013.006v2.852a6.22 6.22 0 00-2.969 1.31l.012-.01-7.828-6.095A2.497 2.497 0 104.3 4.656l-.012.006 7.697 5.991a6.176 6.176 0 00-1.038 3.446c0 1.343.425 2.588 1.147 3.607l-.013-.02-2.342 2.343a1.968 1.968 0 00-.58-.095h-.002a2.033 2.033 0 102.033 2.033 1.978 1.978 0 00-.1-.595l.005.014 2.317-2.317a6.247 6.247 0 104.782-11.134l-.036-.005zm-.964 9.378a3.206 3.206 0 113.215-3.207v.002a3.206 3.206 0 01-3.207 3.207z"
+                                                                fill="#FFFFFF" />
+                                                        </svg>
+                                                    </template>
+                                                    <template if:true={app.isQuickBooks}>
+                                                        <svg viewBox="0 0 24 24" width="24" height="24"
+                                                            xmlns="http://www.w3.org/2000/svg">
+                                                            <path
+                                                                d="M12 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0zm.642 4.1335c.9554 0 1.7296.776 1.7296 1.7332v9.0667h1.6c1.614 0 2.9275-1.3156 2.9275-2.933 0-1.6173-1.3136-2.9333-2.9276-2.9333h-.6654V7.3334h.6654c2.5722 0 4.6577 2.0897 4.6577 4.667 0 2.5774-2.0855 4.6666-4.6577 4.6666H12.642zM7.9837 7.333h3.3291v12.533c-.9555 0-1.73-.7759-1.73-1.7332V9.0662H7.9837c-1.6146 0-2.9277 1.316-2.9277 2.9334 0 1.6175 1.3131 2.9333 2.9277 2.9333h.6654v1.7332h-.6654c-2.5725 0-4.6577-2.0892-4.6577-4.6665 0-2.5771 2.0852-4.6666 4.6577-4.6666Z"
+                                                                fill="#2CA01C" />
+                                                        </svg>
+                                                    </template>
+                                                    <template if:true={app.isGoogleCalendar}>
+                                                        <svg viewBox="0 0 24 24" width="24" height="24"
+                                                            xmlns="http://www.w3.org/2000/svg">
+                                                            <rect width="24" height="24" rx="4" fill="#4285F4" />
+                                                            <path fill="#FFFFFF" d="M19 19H5V8h14v11z" />
+                                                            <text x="12" y="16" text-anchor="middle" font-size="8" font-family="Arial" fill="#4285F4" font-weight="bold">31</text>
+                                                        </svg>
+                                                    </template>
+                                                </div>
+                                                <span
+                                                    style="font-weight: 700; font-size: 14px; color: #0F172A;">{app.name}</span>
+                                            </div>
+                                        </template>
+
+                                        <!-- Empty Search State -->
+                                        <template if:false={filteredApps.length}>
+                                            <div
+                                                style="grid-column: span 3; padding: 40px 20px; text-align: center; color: #64748B;">
+                                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                                                    stroke-width="1.5" stroke="#94A3B8"
+                                                    style="width: 48px; height: 48px; margin: 0 auto 12px;">
+                                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                                        d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.637 10.636z" />
+                                                </svg>
+                                                <p
+                                                    style="font-weight: 700; font-size: 15px; color: #334155; margin-bottom: 4px;">
+                                                    No apps found</p>
+                                                <p style="font-size: 13px;">We couldn't find any app matching
+                                                    "{appSearchKey}".</p>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </template>
+
+                                <!-- STEP 2: AUTHENTICATE -->
+                                <template if:true={isBuilderStep2}>
+                                    <template if:false={isAuthSuccess}>
+                                        <div style="text-align: left; margin-bottom: 24px;">
+                                            <button onclick={prevStep}
+                                                style="display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: #475569; background: none; border: none; font-size: 13px; cursor: pointer;">
+                                                &larr; Back to apps
+                                            </button>
+                                        </div>
+
+                                        <div
+                                            style="display: flex; align-items: center; justify-content: center; gap: 16px; margin: 32px 0;">
+                                            <div
+                                                style="width: 56px; height: 56px; background: #EEF2FF; border-radius: 14px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);">
+                                                <svg viewBox="0 0 273 191" width="30" height="30" fill="#0EA5E9"
+                                                    xmlns="http://www.w3.org/2000/svg">
+                                                    <path
+                                                        d="m113 21.3c8.78-9.14 21-14.8 34.5-14.8 18 0 33.6 10 42 24.9a58 58 0 0 1 23.7-5.05c32.4 0 58.7 26.5 58.7 59.2s-26.3 59.2-58.7 59.2c-3.96 0-7.82-0.398-11.6-1.15-7.35 13.1-21.4 22-37.4 22a42.7 42.7 0 0 1-18.8-4.32c-7.45 17.5-24.8 29.8-45 29.8-21.1 0-39-13.3-45.9-32a45.1 45.1 0 0 1-9.34 0.972c-25.1 0-45.4-20.6-45.4-45.9 0-17 9.14-31.8 22.7-39.8a52.6 52.6 0 0 1-4.35-21c0-29.2 23.7-52.8 52.9-52.8 17.1 0 32.4 8.15 42 20.8" />
+                                                </svg>
+                                            </div>
+                                            <span
+                                                style="font-size: 20px; color: #94A3B8; font-weight: 300;">&rarr;</span>
+                                            <div
+                                                style="width: 56px; height: 56px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); border-radius: 14px;">
+                                                <template if:true={selectedApp}>
+                                                    <template if:true={isSlack}>
+                                                        <div class="platform-icon-wrapper slack"
+                                                            style="width: 56px; height: 56px; border-radius: 14px; display: flex; align-items: center; justify-content: center;">
+                                                            <svg viewBox="0 0 2447.6 2452.5" width="28" height="28"
+                                                                xmlns="http://www.w3.org/2000/svg">
+                                                                <g>
+                                                                    <path
+                                                                        d="m897.4 0c-135.3.1-244.8 109.9-244.7 245.2-.1 135.3 109.5 245.1 244.8 245.2h244.8v-245.1c.1-135.3-109.5-245.1-244.9-245.3.1 0 .1 0 0 0m0 654h-652.6c-135.3.1-244.9 109.9-244.8 245.2-.2 135.3 109.4 245.1 244.7 245.3h652.7c135.3-.1 244.9-109.9 244.8-245.2.1-135.4-109.5-245.2-244.8-245.3z"
+                                                                        fill="#36c5f0" />
+                                                                    <path
+                                                                        d="m2447.6 899.2c.1-135.3-109.5-245.1-244.8-245.2-135.3.1-244.9 109.9-244.8 245.2v245.3h244.8c135.3-.1 244.9-109.9 244.8-245.3zm-652.7 0v-654c.1-135.2-109.4-245-244.7-245.2-135.3.1-244.9 109.9-244.8 245.2v654c-.2 135.3 109.4 245.1 244.7 245.3 135.3-.1 244.9-109.9 244.8-245.3z"
+                                                                        fill="#2eb67d" />
+                                                                    <path
+                                                                        d="m1550.1 2452.5c135.3-.1 244.9-109.9 244.8-245.2.1-135.3-109.5-245.1-244.8-245.2h-244.8v245.2c-.1 135.2 109.5 245 244.8 245.2zm0-654.1h652.7c135.3-.1 244.9-109.9 244.8-245.2.2-135.3-109.4-245.1-244.7-245.3h-652.7c-135.3.1-244.9 109.9-244.8 245.2-.1 135.4 109.4 245.2 244.7 245.3z"
+                                                                        fill="#ecb22e" />
+                                                                    <path
+                                                                        d="m0 1553.2c-.1 135.3 109.5 245.1 244.8 245.2 135.3-.1 244.9-109.9 244.8-245.2v-245.2h-244.8c-135.3.1-244.9 109.9-244.8 245.2zm652.7 0v654c-.2 135.3 109.4 245.1 244.7 245.3 135.3-.1 244.9-109.9 244.8-245.2v-653.9c.2-135.3-109.4-245.1-244.7-245.3-135.4 0-244.9 109.8-244.8 245.1 0 0 0 .1 0 0"
+                                                                        fill="#e01e5a" />
+                                                                </g>
+                                                            </svg>
+                                                        </div>
+                                                    </template>
+                                                    <template if:true={isGmail}>
+                                                        <div class="platform-icon-wrapper gmail"
+                                                            style="width: 56px; height: 56px; border-radius: 14px; display: flex; align-items: center; justify-content: center;">
+                                                            <svg viewBox="0 0 24 24" width="28" height="28"
+                                                                xmlns="http://www.w3.org/2000/svg">
+                                                                <path
+                                                                    d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2z"
+                                                                    fill="#E2E8F0" />
+                                                                <path
+                                                                    d="M22 6c0-1.1-.9-2-2-2h-3.5L12 8.5 7.5 4H4c-1.1 0-2 .9-2 2v2l10 7.5L22 8V6z"
+                                                                    fill="#EA4335" />
+                                                                <path d="M2 8v10c0 1.1.9 2 2 2h3V9.5L2 8z"
+                                                                    fill="#4285F4" />
+                                                                <path d="M22 8l-5 1.5V20h3c1.1 0 2-.9 2-2V8z"
+                                                                    fill="#34A853" />
+                                                                <path d="M17 9.5V20h-3v-7.5l3-3z" fill="#FBBC05" />
+                                                            </svg>
+                                                        </div>
+                                                    </template>
+                                                    <template if:true={isGoogleDrive}>
+                                                        <div class="platform-icon-wrapper googledrive"
+                                                            style="width: 56px; height: 56px; border-radius: 14px; display: flex; align-items: center; justify-content: center; background: #E8F5E9;">
+                                                            <svg viewBox="0 0 87.3 78" width="32" height="32"
+                                                                xmlns="http://www.w3.org/2000/svg">
+                                                                <path fill="#0066da"
+                                                                    d="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3L27.5 53H0c0 1.55.4 3.1 1.2 4.5z" />
+                                                                <path fill="#00ac47"
+                                                                    d="M43.65 25 29.9 1.2c-1.35.8-2.5 1.9-3.3 3.3l-25.4 44A9.06 9.06 0 0 0 0 53h27.5z" />
+                                                                <path fill="#ea4335"
+                                                                    d="M73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75L86.1 57.5c.8-1.4 1.2-2.95 1.2-4.5H59.798l5.852 11.5z" />
+                                                                <path fill="#00832d"
+                                                                    d="M43.65 25 57.4 1.2C56.05.4 54.5 0 52.9 0H34.4c-1.6 0-3.15.45-4.5 1.2z" />
+                                                                <path fill="#2684fc"
+                                                                    d="M59.8 53H27.5L13.75 76.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" />
+                                                                <path fill="#ffba00"
+                                                                    d="m73.4 26.5-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3L43.65 25 59.8 53h27.45c0-1.55-.4-3.1-1.2-4.5z" />
+                                                            </svg>
+                                                        </div>
+                                                    </template>
+                                                    <template if:true={isJira}>
+                                                        <div class="platform-icon-wrapper jira"
+                                                            style="width: 56px; height: 56px; border-radius: 14px; display: flex; align-items: center; justify-content: center;">
+                                                            <svg viewBox="0 0 24 24" width="28" height="28"
+                                                                xmlns="http://www.w3.org/2000/svg">
+                                                                <path
+                                                                    d="M11.571 11.513H0a5.218 5.218 0 0 0 5.232 5.215h2.13v2.057A5.215 5.215 0 0 0 12.575 24V12.518a1.005 1.005 0 0 0-1.005-1.005zm5.723-5.756H5.736a5.215 5.215 0 0 0 5.215 5.214h2.129v2.058a5.218 5.218 0 0 0 5.215 5.214V6.758a1.001 1.001 0 0 0-1.001-1.001zM23.013 0H11.455a5.215 5.215 0 0 0 5.215 5.215h2.129v2.057A5.215 5.215 0 0 0 24 12.483V1.005A1.001 1.001 0 0 0 23.013 0Z"
+                                                                    fill="#0052CC" />
+                                                            </svg>
+                                                        </div>
+                                                    </template>
+                                                    <template if:true={isHubSpot}>
+                                                        <div class="platform-icon-wrapper hubspot"
+                                                            style="width: 56px; height: 56px; border-radius: 14px; display: flex; align-items: center; justify-content: center;">
+                                                            <svg viewBox="0 0 24 24" width="28" height="28"
+                                                                xmlns="http://www.w3.org/2000/svg">
+                                                                <circle cx="12" cy="12" r="12" fill="#FF7A59" />
+                                                                <path
+                                                                    d="M18.164 7.93V5.084a2.198 2.198 0 001.267-1.978v-.067A2.2 2.2 0 0017.238.845h-.067a2.2 2.2 0 00-2.193 2.193v.067a2.196 2.196 0 001.252 1.973l.013.006v2.852a6.22 6.22 0 00-2.969 1.31l.012-.01-7.828-6.095A2.497 2.497 0 104.3 4.656l-.012.006 7.697 5.991a6.176 6.176 0 00-1.038 3.446c0 1.343.425 2.588 1.147 3.607l-.013-.02-2.342 2.343a1.968 1.968 0 00-.58-.095h-.002a2.033 2.033 0 102.033 2.033 1.978 1.978 0 00-.1-.595l.005.014 2.317-2.317a6.247 6.247 0 104.782-11.134l-.036-.005zm-.964 9.378a3.206 3.206 0 113.215-3.207v.002a3.206 3.206 0 01-3.207 3.207z"
+                                                                    fill="#FFFFFF" />
+                                                            </svg>
+                                                        </div>
+                                                    </template>
+                                                    <template if:true={isQuickBooks}>
+                                                        <div class="platform-icon-wrapper quickbooks"
+                                                            style="width: 56px; height: 56px; border-radius: 14px; display: flex; align-items: center; justify-content: center;">
+                                                            <svg viewBox="0 0 24 24" width="28" height="28"
+                                                                xmlns="http://www.w3.org/2000/svg">
+                                                                <path
+                                                                    d="M12 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0zm.642 4.1335c.9554 0 1.7296.776 1.7296 1.7332v9.0667h1.6c1.614 0 2.9275-1.3156 2.9275-2.933 0-1.6173-1.3136-2.9333-2.9276-2.9333h-.6654V7.3334h.6654c2.5722 0 4.6577 2.0897 4.6577 4.667 0 2.5774-2.0855 4.6666-4.6577 4.6666H12.642zM7.9837 7.333h3.3291v12.533c-.9555 0-1.73-.7759-1.73-1.7332V9.0662H7.9837c-1.6146 0-2.9277 1.316-2.9277 2.9334 0 1.6175 1.3131 2.9333 2.9277 2.9333h.6654v1.7332h-.6654c-2.5725 0-4.6577-2.0892-4.6577-4.6665 0-2.5771 2.0852-4.6666 4.6577-4.6666Z"
+                                                                    fill="#2CA01C" />
+                                                            </svg>
+                                                        </div>
+                                                    </template>
+                                                    <template if:true={isGoogleCalendar}>
+                                                        <div class="platform-icon-wrapper googlecalendar"
+                                                            style="width: 56px; height: 56px; border-radius: 14px; display: flex; align-items: center; justify-content: center; background: #E8F0FE;">
+                                                            <svg viewBox="0 0 24 24" width="28" height="28"
+                                                                xmlns="http://www.w3.org/2000/svg">
+                                                                <rect width="24" height="24" rx="4" fill="#4285F4" />
+                                                                <path fill="#FFFFFF" d="M19 19H5V8h14v11z" />
+                                                                <text x="12" y="16" text-anchor="middle" font-size="8" font-family="Arial" fill="#4285F4" font-weight="bold">31</text>
+                                                            </svg>
+                                                        </div>
+                                                    </template>
+                                                </template>
+                                            </div>
+                                        </div>
+
+                                        <h2
+                                            style="font-size: 22px; font-weight: 800; color: #0F172A; margin-bottom: 8px;">
+                                            Connect {selectedApp}</h2>
+                                        <p style="font-size: 14px; color: #64748B; margin-bottom: 32px;">Authorize
+                                            SyncForce to access your {selectedApp} account and enable secure automation.
+                                        </p>
+
+                                        <!-- Real OAuth Connect Button -->
+                                        <template if:true={isSlackOrGoogleDrive}>
+                                            <button class="builder-btn primary" onclick={handleConnectCurrentApp}
+                                                style="width: 100%; height: 50px; font-size: 15px; font-weight: 700; border-radius: 12px; background: #4F46E5; color: white;">
+                                                Sign in to {selectedApp}
+                                            </button>
+                                        </template>
+
+                                        <!-- Mock Connect Button -->
+                                        <template if:false={isSlackOrGoogleDrive}>
+                                            <button class="builder-btn primary" onclick={handleMockConnect}
+                                                style="width: 100%; height: 50px; font-size: 15px; font-weight: 700; border-radius: 12px; background: #4F46E5; color: white;">
+                                                Connect Mock {selectedApp} Account
+                                            </button>
+                                        </template>
+                                    </template>
+
+                                    <!-- Authenticated state -->
+                                    <template if:true={isAuthSuccess}>
+                                        <div
+                                            style="width: 64px; height: 64px; background: #DCFCE7; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 24px;">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30"
+                                                viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="3"
+                                                stroke-linecap="round" stroke-linejoin="round">
+                                                <polyline points="20 6 9 17 4 12"></polyline>
+                                            </svg>
+                                        </div>
+                                        <h2
+                                            style="font-size: 22px; font-weight: 800; color: #0F172A; margin-bottom: 8px;">
+                                            {selectedApp} connected successfully!</h2>
+                                        <p style="font-size: 14px; color: #64748B; margin-bottom: 32px;">You are now
+                                            ready to design and launch your automated workflow.</p>
+
+                                        <button class="builder-btn primary" onclick={nextStep}
+                                            style="width: 100%; height: 50px; font-size: 15px; font-weight: 700; border-radius: 12px; background: #4F46E5; color: white;">
+                                            Build workflow &rarr;
+                                        </button>
+                                    </template>
+                                </template>
+                            </div>
+                        </div>
+                    </template>
+
+                    <!-- STEP 3: WORKFLOW BUILDER (Original Modern Layout) -->
+                    <template if:true={isBuilderStep3}>
+                        <div class="page-active" style="width: 100%; height: 100%;">
+                            <div class="custom-builder-container">
+
+                                <!-- Header Bar -->
+                                <div class="builder-header-bar">
+                                    <div class="builder-header-left">
+                                        <input type="text" class="workflow-name-input"
+                                            placeholder="Name your workflow..." value={workflow.name}
+                                            oninput={handleNameChange} />
+                                    </div>
+                                    <div class="builder-header-right">
+                                        <button class="builder-btn secondary" onclick={handleActivate}>
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+                                                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                                                stroke-linecap="round" stroke-linejoin="round"
+                                                style="margin-right: 4px;">
+                                                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                                            </svg>
+                                            Test
+                                        </button>
+                                        <button class="builder-btn primary" onclick={handleActivate}>
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+                                                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                                                stroke-linecap="round" stroke-linejoin="round"
+                                                style="margin-right: 4px;">
+                                                <polyline points="20 6 9 17 4 12"></polyline>
+                                            </svg>
+                                            Activate
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Main Content Area -->
+                                <div class="builder-content-area">
+
+                                    <!-- Canvas Panel (Split vs Only modes) -->
+                                    <div class={canvasPanelClass} onmousedown={handleCanvasMouseDown}
+                                        onmousemove={handleCanvasMouseMove} onmouseup={handleCanvasMouseUp}
+                                        onmouseleave={handleCanvasMouseUp}
+                                        style="cursor: grab; position: relative; user-select: none;">
+                                        <div class="builder-flow-container" style={panStyle}>
+
+                                            <!-- Step 1: Trigger Card -->
+                                            <div class={triggerCardClass} onclick={handleSelectTrigger}>
+                                                <div class="node-icon-wrapper salesforce">
+                                                    <svg viewBox="0 0 273 191" width="22" height="22" fill="#0EA5E9"
+                                                        xmlns="http://www.w3.org/2000/svg">
+                                                        <path
+                                                            d="m113 21.3c8.78-9.14 21-14.8 34.5-14.8 18 0 33.6 10 42 24.9a58 58 0 0 1 23.7-5.05c32.4 0 58.7 26.5 58.7 59.2s-26.3 59.2-58.7 59.2c-3.96 0-7.82-0.398-11.6-1.15-7.35 13.1-21.4 22-37.4 22a42.7 42.7 0 0 1-18.8-4.32c-7.45 17.5-24.8 29.8-45 29.8-21.1 0-39-13.3-45.9-32a45.1 45.1 0 0 1-9.34 0.972c-25.1 0-45.4-20.6-45.4-45.9 0-17 9.14-31.8 22.7-39.8a52.6 52.6 0 0 1-4.35-21c0-29.2 23.7-52.8 52.9-52.8 17.1 0 32.4 8.15 42 20.8" />
+                                                    </svg>
+                                                </div>
+                                                <div class="node-details">
+                                                    <div class="node-title">Trigger Event</div>
+                                                    <template if:true={isTriggerConfigured}>
+                                                        <div class="node-description">{workflow.event}</div>
+                                                    </template>
+                                                    <template if:false={workflow.object}>
+                                                        <div class="node-description empty">1. Select the event that
+                                                            starts your workflow</div>
+                                                    </template>
+                                                </div>
+                                                <template if:true={workflow.object}>
+                                                    <div class="node-status-check">
+                                                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"
+                                                            viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                                            stroke-width="3.5" stroke-linecap="round"
+                                                            stroke-linejoin="round">
+                                                            <polyline points="20 6 9 17 4 12"></polyline>
+                                                        </svg>
+                                                    </div>
+                                                </template>
+                                            </div>
+
+                                            <!-- Connector line + Plus -->
+                                            <div class="builder-connector-line">
+                                                <div class="builder-plus-circle">+</div>
+                                            </div>
+
+                                            <!-- Step 2: Action Card -->
+                                            <div class={actionCardClass} onclick={handleSelectAction}>
+                                                <div class="node-icon-wrapper">
+                                                    <!-- App logo based on selection -->
+                                                    <template if:true={selectedApp}>
+                                                        <template if:true={isSlack}>
+                                                            <svg viewBox="0 0 2447.6 2452.5" width="22" height="22"
+                                                                xmlns="http://www.w3.org/2000/svg">
+                                                                <g>
+                                                                    <path
+                                                                        d="m897.4 0c-135.3.1-244.8 109.9-244.7 245.2-.1 135.3 109.5 245.1 244.8 245.2h244.8v-245.1c.1-135.3-109.5-245.1-244.9-245.3.1 0 .1 0 0 0m0 654h-652.6c-135.3.1-244.9 109.9-244.8 245.2-.2 135.3 109.4 245.1 244.7 245.3h652.7c135.3-.1 244.9-109.9 244.8-245.2.1-135.4-109.5-245.2-244.8-245.3z"
+                                                                        fill="#36c5f0" />
+                                                                    <path
+                                                                        d="m2447.6 899.2c.1-135.3-109.5-245.1-244.8-245.2-135.3.1-244.9 109.9-244.8 245.2v245.3h244.8c135.3-.1 244.9-109.9 244.8-245.3zm-652.7 0v-654c.1-135.2-109.4-245-244.7-245.2-135.3.1-244.9 109.9-244.8 245.2v654c-.2 135.3 109.4 245.1 244.7 245.3 135.3-.1 244.9-109.9 244.8-245.3z"
+                                                                        fill="#2eb67d" />
+                                                                    <path
+                                                                        d="m1550.1 2452.5c135.3-.1 244.9-109.9 244.8-245.2.1-135.3-109.5-245.1-244.8-245.2h-244.8v245.2c-.1 135.2 109.5 245 244.8 245.2zm0-654.1h652.7c135.3-.1 244.9-109.9 244.8-245.2.2-135.3-109.4-245.1-244.7-245.3h-652.7c-135.3.1-244.9 109.9-244.8 245.2-.1 135.4 109.4 245.2 244.7 245.3z"
+                                                                        fill="#ecb22e" />
+                                                                    <path
+                                                                        d="m0 1553.2c-.1 135.3 109.5 245.1 244.8 245.2 135.3-.1 244.9-109.9 244.8-245.2v-245.2h-244.8c-135.3.1-244.9 109.9-244.8 245.2zm652.7 0v654c-.2 135.3 109.4 245.1 244.7 245.3 135.3-.1 244.9-109.9 244.8-245.2v-653.9c.2-135.3-109.4-245.1-244.7-245.3-135.4 0-244.9 109.8-244.8 245.1 0 0 0 .1 0 0"
+                                                                        fill="#e01e5a" />
+                                                                </g>
+                                                            </svg>
+                                                        </template>
+                                                        <template if:true={isGmail}>
+                                                            <svg viewBox="0 0 24 24" width="22" height="22"
+                                                                xmlns="http://www.w3.org/2000/svg">
+                                                                <path
+                                                                    d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2z"
+                                                                    fill="#E2E8F0" />
+                                                                <path
+                                                                    d="M22 6c0-1.1-.9-2-2-2h-3.5L12 8.5 7.5 4H4c-1.1 0-2 .9-2 2v2l10 7.5L22 8V6z"
+                                                                    fill="#EA4335" />
+                                                                <path d="M2 8v10c0 1.1.9 2 2 2h3V9.5L2 8z"
+                                                                    fill="#4285F4" />
+                                                                <path d="M22 8l-5 1.5V20h3c1.1 0 2-.9 2-2V8z"
+                                                                    fill="#34A853" />
+                                                                <path d="M17 9.5V20h-3v-7.5l3-3z" fill="#FBBC05" />
+                                                            </svg>
+                                                        </template>
+                                                        <template if:true={isGoogleDrive}>
+                                                            <svg viewBox="0 0 87.3 78" width="22" height="22"
+                                                                xmlns="http://www.w3.org/2000/svg">
+                                                                <path fill="#0066da"
+                                                                    d="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3L27.5 53H0c0 1.55.4 3.1 1.2 4.5z" />
+                                                                <path fill="#00ac47"
+                                                                    d="M43.65 25 29.9 1.2c-1.35.8-2.5 1.9-3.3 3.3l-25.4 44A9.06 9.06 0 0 0 0 53h27.5z" />
+                                                                <path fill="#ea4335"
+                                                                    d="M73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75L86.1 57.5c.8-1.4 1.2-2.95 1.2-4.5H59.798l5.852 11.5z" />
+                                                                <path fill="#00832d"
+                                                                    d="M43.65 25 57.4 1.2C56.05.4 54.5 0 52.9 0H34.4c-1.6 0-3.15.45-4.5 1.2z" />
+                                                                <path fill="#2684fc"
+                                                                    d="M59.8 53H27.5L13.75 76.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" />
+                                                                <path fill="#ffba00"
+                                                                    d="m73.4 26.5-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3L43.65 25 59.8 53h27.45c0-1.55-.4-3.1-1.2-4.5z" />
+                                                            </svg>
+                                                        </template>
+                                                        <template if:true={isGoogleCalendar}>
+                                                            <svg viewBox="0 0 24 24" width="22" height="22"
+                                                                xmlns="http://www.w3.org/2000/svg">
+                                                                <rect width="24" height="24" rx="4" fill="#4285F4" />
+                                                                <path fill="#FFFFFF" d="M19 19H5V8h14v11z" />
+                                                                <text x="12" y="16" text-anchor="middle" font-size="8" font-family="Arial" fill="#4285F4" font-weight="bold">31</text>
+                                                            </svg>
+                                                        </template>
+                                                        <template if:true={isQuickBooks}>
+                                                            <svg viewBox="0 0 24 24" width="22" height="22"
+                                                                xmlns="http://www.w3.org/2000/svg">
+                                                                <path
+                                                                    d="M12 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0zm.642 4.1335c.9554 0 1.7296.776 1.7296 1.7332v9.0667h1.6c1.614 0 2.9275-1.3156 2.9275-2.933 0-1.6173-1.3136-2.9333-2.9276-2.9333h-.6654V7.3334h.6654c2.5722 0 4.6577 2.0897 4.6577 4.667 0 2.5774-2.0855 4.6666-4.6577 4.6666H12.642zM7.9837 7.333h3.3291v12.533c-.9555 0-1.73-.7759-1.73-1.7332V9.0662H7.9837c-1.6146 0-2.9277 1.316-2.9277 2.9334 0 1.6175 1.3131 2.9333 2.9277 2.9333h.6654v1.7332h-.6654c-2.5725 0-4.6577-2.0892-4.6577-4.6665 0-2.5771 2.0852-4.6666 4.6577-4.6666Z"
+                                                                    fill="#2CA01C" />
+                                                            </svg>
+                                                        </template>
+                                                        <template if:true={isHubSpot}>
+                                                            <svg viewBox="0 0 24 24" width="22" height="22"
+                                                                xmlns="http://www.w3.org/2000/svg">
+                                                                <circle cx="12" cy="12" r="12" fill="#FF7A59" />
+                                                                <path
+                                                                    d="M18.164 7.93V5.084a2.198 2.198 0 001.267-1.978v-.067A2.2 2.2 0 0017.238.845h-.067a2.2 2.2 0 00-2.193 2.193v.067a2.196 2.196 0 001.252 1.973l.013.006v2.852a6.22 6.22 0 00-2.969 1.31l.012-.01-7.828-6.095A2.497 2.497 0 104.3 4.656l-.012.006 7.697 5.991a6.176 6.176 0 00-1.038 3.446c0 1.343.425 2.588 1.147 3.607l-.013-.02-2.342 2.343a1.968 1.968 0 00-.58-.095h-.002a2.033 2.033 0 102.033 2.033 1.978 1.978 0 00-.1-.595l.005.014 2.317-2.317a6.247 6.247 0 104.782-11.134l-.036-.005zm-.964 9.378a3.206 3.206 0 113.215-3.207v.002a3.206 3.206 0 01-3.207 3.207z"
+                                                                    fill="#FFFFFF" />
+                                                            </svg>
+                                                        </template>
+                                                        <template if:true={isJira}>
+                                                            <svg viewBox="0 0 24 24" width="22" height="22"
+                                                                xmlns="http://www.w3.org/2000/svg">
+                                                                <path
+                                                                    d="M11.571 11.513H0a5.218 5.218 0 0 0 5.232 5.215h2.13v2.057A5.215 5.215 0 0 0 12.575 24V12.518a1.005 1.005 0 0 0-1.005-1.005zm5.723-5.756H5.736a5.215 5.215 0 0 0 5.215 5.214h2.129v2.058a5.218 5.218 0 0 0 5.215 5.214V6.758a1.001 1.001 0 0 0-1.001-1.001zM23.013 0H11.455a5.215 5.215 0 0 0 5.215 5.215h2.129v2.057A5.215 5.215 0 0 0 24 12.483V1.005A1.001 1.001 0 0 0 23.013 0Z"
+                                                                    fill="#0052CC" />
+                                                            </svg>
+                                                        </template>
+                                                        <template if:true={isWebhook}>
+                                                            <svg viewBox="0 0 24 24" width="22" height="22"
+                                                                xmlns="http://www.w3.org/2000/svg">
+                                                                <rect x="3" y="3" width="18" height="18" rx="4"
+                                                                    fill="#475569" stroke="none" />
+                                                                <path d="M7 10l3 2-3 2M11 14h6" stroke="#FFFFFF"
+                                                                    stroke-width="2" stroke-linecap="round"
+                                                                    stroke-linejoin="round" />
+                                                            </svg>
+                                                        </template>
+                                                    </template>
+                                                    <template if:false={selectedApp}>
+                                                        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22"
+                                                            viewBox="0 0 24 24" fill="none" stroke="#94A3B8"
+                                                            stroke-width="2.5" stroke-linecap="round"
+                                                            stroke-linejoin="round">
+                                                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2">
+                                                            </rect>
+                                                            <line x1="9" y1="9" x2="15" y2="15"></line>
+                                                            <line x1="15" y1="9" x2="9" y2="15"></line>
+                                                        </svg>
+                                                    </template>
+                                                </div>
+                                                <div class="node-details">
+                                                    <div class="node-title">Action Event</div>
+                                                    <template if:true={workflow.action}>
+                                                        <div class="node-description">{selectedActionLabel}</div>
+                                                    </template>
+                                                    <template if:false={workflow.action}>
+                                                        <div class="node-description empty">2. Select the event for your
+                                                            workflow to run</div>
+                                                    </template>
+                                                </div>
+                                                <template if:true={isActionConfigured}>
+                                                    <div class="node-status-check">
+                                                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"
+                                                            viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                                            stroke-width="3.5" stroke-linecap="round"
+                                                            stroke-linejoin="round">
+                                                            <polyline points="20 6 9 17 4 12"></polyline>
+                                                        </svg>
+                                                    </div>
+                                                </template>
+                                            </div>
+
+                                            <!-- Connector line + Plus -->
+                                            <div class="builder-connector-line">
+                                                <div class="builder-plus-circle">+</div>
+                                            </div>
+
+                                        </div>
+                                        <!-- Recenter View Button -->
+                                        <button class="recenter-btn" onclick={handleRecenter} title="Recenter View">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                                                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                                                stroke-linecap="round" stroke-linejoin="round">
+                                                <circle cx="12" cy="12" r="10"></circle>
+                                                <circle cx="12" cy="12" r="3"></circle>
+                                                <line x1="12" y1="1" x2="12" y2="3"></line>
+                                                <line x1="12" y1="21" x2="12" y2="23"></line>
+                                                <line x1="1" y1="12" x2="3" y2="12"></line>
+                                                <line x1="21" y1="12" x2="23" y2="12"></line>
+                                            </svg>
+                                        </button>
+                                    </div>
+
+                                    <!-- Right Split Config Panel -->
+                                    <template if:true={isStepSelected}>
+                                        <div class="config-panel-split">
+
+                                            <!-- Config Header -->
+                                            <div class="config-header">
+                                                <div class="config-header-title">
+                                                    <template if:true={isTriggerStepSelected}>
+                                                        <div class="config-header-icon salesforce">
+                                                            <svg viewBox="0 0 273 191" width="16" height="16"
+                                                                fill="#0EA5E9" xmlns="http://www.w3.org/2000/svg">
+                                                                <path
+                                                                    d="m113 21.3c8.78-9.14 21-14.8 34.5-14.8 18 0 33.6 10 42 24.9a58 58 0 0 1 23.7-5.05c32.4 0 58.7 26.5 58.7 59.2s-26.3 59.2-58.7 59.2c-3.96 0-7.82-0.398-11.6-1.15-7.35 13.1-21.4 22-37.4 22a42.7 42.7 0 0 1-18.8-4.32c-7.45 17.5-24.8 29.8-45 29.8-21.1 0-39-13.3-45.9-32a45.1 45.1 0 0 1-9.34 0.972c-25.1 0-45.4-20.6-45.4-45.9 0-17 9.14-31.8 22.7-39.8a52.6 52.6 0 0 1-4.35-21c0-29.2 23.7-52.8 52.9-52.8 17.1 0 32.4 8.15 42 20.8" />
+                                                            </svg>
+                                                        </div>
+                                                        <span>1. Salesforce</span>
+                                                    </template>
+                                                    <template if:true={isActionStepSelected}>
+                                                        <div class={configHeaderIconClass}>
+                                                            <!-- App Icon based on selection -->
+                                                            <template if:true={isSlack}>
+                                                                <svg viewBox="0 0 2447.6 2452.5" width="16" height="16"
+                                                                    xmlns="http://www.w3.org/2000/svg">
+                                                                    <g>
+                                                                        <path
+                                                                            d="m897.4 0c-135.3.1-244.8 109.9-244.7 245.2-.1 135.3 109.5 245.1 244.8 245.2h244.8v-245.1c.1-135.3-109.5-245.1-244.9-245.3.1 0 .1 0 0 0m0 654h-652.6c-135.3.1-244.9 109.9-244.8 245.2-.2 135.3 109.4 245.1 244.7 245.3h652.7c135.3-.1 244.9-109.9 244.8-245.2.1-135.4-109.5-245.2-244.8-245.3z"
+                                                                            fill="#36c5f0" />
+                                                                        <path
+                                                                            d="m2447.6 899.2c.1-135.3-109.5-245.1-244.8-245.2-135.3.1-244.9 109.9-244.8 245.2v245.3h244.8c135.3-.1 244.9-109.9 244.8-245.3zm-652.7 0v-654c.1-135.2-109.4-245-244.7-245.2-135.3.1-244.9 109.9-244.8 245.2v654c-.2 135.3 109.4 245.1 244.7 245.3 135.3-.1 244.9-109.9 244.8-245.3z"
+                                                                            fill="#2eb67d" />
+                                                                        <path
+                                                                            d="m1550.1 2452.5c135.3-.1 244.9-109.9 244.8-245.2.1-135.3-109.5-245.1-244.8-245.2h-244.8v245.2c-.1 135.2 109.5 245 244.8 245.2zm0-654.1h652.7c135.3-.1 244.9-109.9 244.8-245.2.2-135.3-109.4-245.1-244.7-245.3h-652.7c-135.3.1-244.9 109.9-244.8 245.2-.1 135.4 109.4 245.2 244.7 245.3z"
+                                                                            fill="#ecb22e" />
+                                                                        <path
+                                                                            d="m0 1553.2c-.1 135.3 109.5 245.1 244.8 245.2 135.3-.1 244.9-109.9 244.8-245.2v-245.2h-244.8c-135.3.1-244.9 109.9-244.8 245.2zm652.7 0v654c-.2 135.3 109.4 245.1 244.7 245.3 135.3-.1 244.9-109.9 244.8-245.2v-653.9c.2-135.3-109.4-245.1-244.7-245.3-135.4 0-244.9 109.8-244.8 245.1 0 0 0 .1 0 0"
+                                                                            fill="#e01e5a" />
+                                                                    </g>
+                                                                </svg>
+                                                            </template>
+                                                            <template if:true={isGmail}>
+                                                                <svg viewBox="0 0 24 24" width="16" height="16"
+                                                                    xmlns="http://www.w3.org/2000/svg">
+                                                                    <path
+                                                                        d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2z"
+                                                                        fill="#E2E8F0" />
+                                                                    <path
+                                                                        d="M22 6c0-1.1-.9-2-2-2h-3.5L12 8.5 7.5 4H4c-1.1 0-2 .9-2 2v2l10 7.5L22 8V6z"
+                                                                        fill="#EA4335" />
+                                                                    <path d="M2 8v10c0 1.1.9 2 2 2h3V9.5L2 8z"
+                                                                        fill="#4285F4" />
+                                                                    <path d="M22 8l-5 1.5V20h3c1.1 0 2-.9 2-2V8z"
+                                                                        fill="#34A853" />
+                                                                    <path d="M17 9.5V20h-3v-7.5l3-3z" fill="#FBBC05" />
+                                                                </svg>
+                                                            </template>
+                                                            <template if:true={isQuickBooks}>
+                                                                <svg viewBox="0 0 24 24" width="16" height="16"
+                                                                    xmlns="http://www.w3.org/2000/svg">
+                                                                    <path
+                                                                        d="M12 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0zm.642 4.1335c.9554 0 1.7296.776 1.7296 1.7332v9.0667h1.6c1.614 0 2.9275-1.3156 2.9275-2.933 0-1.6173-1.3136-2.9333-2.9276-2.9333h-.6654V7.3334h.6654c2.5722 0 4.6577 2.0897 4.6577 4.667 0 2.5774-2.0855 4.6666-4.6577 4.6666H12.642zM7.9837 7.333h3.3291v12.533c-.9555 0-1.73-.7759-1.73-1.7332V9.0662H7.9837c-1.6146 0-2.9277 1.316-2.9277 2.9334 0 1.6175 1.3131 2.9333 2.9277 2.9333h.6654v1.7332h-.6654c-2.5725 0-4.6577-2.0892-4.6577-4.6665 0-2.5771 2.0852-4.6666 4.6577-4.6666Z"
+                                                                        fill="#2CA01C" />
+                                                                </svg>
+                                                            </template>
+                                                            <template if:true={isHubSpot}>
+                                                                <svg viewBox="0 0 24 24" width="16" height="16"
+                                                                    xmlns="http://www.w3.org/2000/svg">
+                                                                    <circle cx="12" cy="12" r="12" fill="#FF7A59" />
+                                                                    <path
+                                                                        d="M18.164 7.93V5.084a2.198 2.198 0 001.267-1.978v-.067A2.2 2.2 0 0017.238.845h-.067a2.2 2.2 0 00-2.193 2.193v.067a2.196 2.196 0 001.252 1.973l.013.006v2.852a6.22 6.22 0 00-2.969 1.31l.012-.01-7.828-6.095A2.497 2.497 0 104.3 4.656l-.012.006 7.697 5.991a6.176 6.176 0 00-1.038 3.446c0 1.343.425 2.588 1.147 3.607l-.013-.02-2.342 2.343a1.968 1.968 0 00-.58-.095h-.002a2.033 2.033 0 102.033 2.033 1.978 1.978 0 00-.1-.595l.005.014 2.317-2.317a6.247 6.247 0 104.782-11.134l-.036-.005zm-.964 9.378a3.206 3.206 0 113.215-3.207v.002a3.206 3.206 0 01-3.207 3.207z"
+                                                                        fill="#FFFFFF" />
+                                                                </svg>
+                                                            </template>
+                                                            <template if:true={isJira}>
+                                                                <svg viewBox="0 0 24 24" width="16" height="16"
+                                                                    xmlns="http://www.w3.org/2000/svg">
+                                                                    <path
+                                                                        d="M11.571 11.513H0a5.218 5.218 0 0 0 5.232 5.215h2.13v2.057A5.215 5.215 0 0 0 12.575 24V12.518a1.005 1.005 0 0 0-1.005-1.005zm5.723-5.756H5.736a5.215 5.215 0 0 0 5.215 5.214h2.129v2.058a5.218 5.218 0 0 0 5.215 5.214V6.758a1.001 1.001 0 0 0-1.001-1.001zM23.013 0H11.455a5.215 5.215 0 0 0 5.215 5.215h2.129v2.057A5.215 5.215 0 0 0 24 12.483V1.005A1.001 1.001 0 0 0 23.013 0Z"
+                                                                        fill="#0052CC" />
+                                                                </svg>
+                                                            </template>
+                                                            <template if:true={isWebhook}>
+                                                                <svg viewBox="0 0 24 24" width="16" height="16"
+                                                                    xmlns="http://www.w3.org/2000/svg">
+                                                                    <rect x="3" y="3" width="18" height="18" rx="4"
+                                                                        fill="#475569" stroke="none" />
+                                                                    <path d="M7 10l3 2-3 2M11 14h6" stroke="#FFFFFF"
+                                                                        stroke-width="2" stroke-linecap="round"
+                                                                        stroke-linejoin="round" />
+                                                                </svg>
+                                                            </template>
+                                                            <template if:true={isGoogleDrive}>
+                                                                <svg viewBox="0 0 87.3 78" width="16" height="16"
+                                                                    xmlns="http://www.w3.org/2000/svg">
+                                                                    <path fill="#0066da"
+                                                                        d="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3L27.5 53H0c0 1.55.4 3.1 1.2 4.5z" />
+                                                                    <path fill="#00ac47"
+                                                                        d="M43.65 25 29.9 1.2c-1.35.8-2.5 1.9-3.3 3.3l-25.4 44A9.06 9.06 0 0 0 0 53h27.5z" />
+                                                                    <path fill="#ea4335"
+                                                                        d="M73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75L86.1 57.5c.8-1.4 1.2-2.95 1.2-4.5H59.798l5.852 11.5z" />
+                                                                    <path fill="#00832d"
+                                                                        d="M43.65 25 57.4 1.2C56.05.4 54.5 0 52.9 0H34.4c-1.6 0-3.15.45-4.5 1.2z" />
+                                                                    <path fill="#2684fc"
+                                                                        d="M59.8 53H27.5L13.75 76.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" />
+                                                                    <path fill="#ffba00"
+                                                                        d="m73.4 26.5-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3L43.65 25 59.8 53h27.45c0-1.55-.4-3.1-1.2-4.5z" />
+                                                                </svg>
+                                                            </template>
+                                                            <template if:true={isGoogleCalendar}>
+                                                                <svg viewBox="0 0 24 24" width="16" height="16"
+                                                                    xmlns="http://www.w3.org/2000/svg">
+                                                                    <rect width="24" height="24" rx="4" fill="#4285F4" />
+                                                                    <path fill="#FFFFFF" d="M19 19H5V8h14v11z" />
+                                                                    <text x="12" y="16" text-anchor="middle" font-size="8" font-family="Arial" fill="#4285F4" font-weight="bold">31</text>
+                                                                </svg>
+                                                            </template>
+                                                        </div>
+                                                        <span>2. {selectedApp}</span>
+                                                    </template>
+                                                </div>
+                                                <div class="config-header-dots" onclick={handleCloseConfig}>
+                                                    &times;
+                                                </div>
+                                            </div>
+                                            <template if:true={isTriggerStepSelected}>
+                                                <!-- Custom Navigation Tabs -->
+                                                <div class="config-tabs">
+                                                    <div class={setupTabClass} onclick={handleSelectTab}
+                                                        data-tab="setup">Setup</div>
+                                                    <div class={configureTabClass} onclick={handleSelectTab}
+                                                        data-tab="configure">Configure</div>
+                                                    <div class={testTabClass} onclick={handleSelectTab}
+                                                        data-tab="test">Test</div>
+                                                </div>
+
+                                                <!-- Tab Contents -->
+                                                <div class="config-content-scroll">
+                                                    <!-- SETUP TAB -->
+                                                    <template if:true={isSetupTab}>
+                                                        <!-- App / Salesforce card -->
+                                                        <div class="setup-group">
+                                                            <div class="setup-label">App *</div>
+                                                            <div class="setup-card">
+                                                                <div class="setup-card-left">
+                                                                    <div class="setup-app-icon">
+                                                                        <svg viewBox="0 0 273 191" width="20" height="20" fill="#0EA5E9" xmlns="http://www.w3.org/2000/svg"><path d="m113 21.3c8.78-9.14 21-14.8 34.5-14.8 18 0 33.6 10 42 24.9a58 58 0 0 1 23.7-5.05c32.4 0 58.7 26.5 58.7 59.2s-26.3 59.2-58.7 59.2c-3.96 0-7.82-0.398-11.6-1.15-7.35 13.1-21.4 22-37.4 22a42.7 42.7 0 0 1-18.8-4.32c-7.45 17.5-24.8 29.8-45 29.8-21.1 0-39-13.3-45.9-32a45.1 45.1 0 0 1-9.34 0.972c-25.1 0-45.4-20.6-45.4-45.9 0-17 9.14-31.8 22.7-39.8a52.6 52.6 0 0 1-4.35-21c0-29.2 23.7-52.8 52.9-52.8 17.1 0 32.4 8.15 42 20.8"/></svg>
+                                                                    </div>
+                                                                    <div>
+                                                                        <div class="setup-app-name">Salesforce<span class="connected-badge">Connected</span></div>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+
+                                                        <!-- TRIGGER EVENT and Object selection -->
+                                                        <div class="slds-m-bottom_medium">
+                                                            <lightning-combobox label="TRIGGER EVENT" placeholder="Select event..." value={workflow.event} options={triggerEventOptions} onchange={handleEventChange} required></lightning-combobox>
+                                                            
+                                                            <div class="slds-m-top_medium">
+                                                                <div class="slds-form-element">
+                                                                    <label class="slds-form-element__label" style="font-weight: 700; font-size: 11px; color: #475569; text-transform: uppercase;"><abbr class="slds-required" title="required">*</abbr> Salesforce Object</label>
+                                                                    <div class="slds-form-element__control">
+                                                                        <div class="slds-combobox_container">
+                                                                            <div class="slds-combobox slds-dropdown-trigger slds-dropdown-trigger_click slds-is-open" role="combobox" aria-expanded="true" aria-haspopup="listbox">
+                                                                                <div class="slds-combobox__form-element slds-input-has-icon slds-input-has-icon_right" role="none">
+                                                                                    <input type="text" class="slds-input slds-combobox__input" placeholder="Search and select object..." value={displayObjectValue} oninput={handleObjectSearch} onfocus={toggleObjectDropdown} onblur={handleObjectBlur} style="border-radius: 8px; font-size: 13px; padding-right: 30px;" required />
+                                                                                    <span class="slds-icon_container slds-icon-utility-down slds-input__icon slds-input__icon_right" style="right: 12px;">
+                                                                                        <lightning-icon icon-name="utility:down" size="xx-small" class="slds-icon slds-icon_x-small slds-icon-text-default"></lightning-icon>
+                                                                                    </span>
+                                                                                </div>
+                                                                                <template if:true={showObjectDropdown}>
+                                                                                    <div class="slds-dropdown slds-dropdown_fluid" role="listbox" style="max-height: 220px; overflow-y: auto; border-radius: 8px; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.05);">
+                                                                                        <ul class="slds-listbox slds-listbox_vertical" role="presentation">
+                                                                                            <template for:each={filteredObjects} for:item="obj">
+                                                                                                <li key={obj.value} role="presentation" class="slds-listbox__item" onmousedown={handleObjectSelect} data-value={obj.value}>
+                                                                                                    <div class="slds-media slds-listbox__option slds-listbox__option_plain slds-media_small" role="option">
+                                                                                                        <span class="slds-media__body">
+                                                                                                            <span class="slds-listbox__option-text slds-listbox__option-text_entity" style="font-size: 13px; color: #0F172A;">{obj.label}</span>
+                                                                                                        </span>
+                                                                                                    </div>
+                                                                                                </li>
+                                                                                            </template>
+                                                                                            <template if:false={filteredObjects.length}>
+                                                                                                <li role="presentation" class="slds-listbox__item">
+                                                                                                    <div class="slds-media slds-listbox__option slds-listbox__option_plain slds-media_small" role="option" style="justify-content: center; padding: 12px; color: #64748B;">
+                                                                                                        No objects found
+                                                                                                    </div>
+                                                                                                </li>
+                                                                                            </template>
+                                                                                        </ul>
+                                                                                    </div>
+                                                                                </template>
+                                                                            </div>
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+
+                                                        <!-- Account Details -->
+                                                        <div class="setup-group">
+                                                            <div class="setup-label">Account *</div>
+                                                            <div class="setup-card">
+                                                                <div class="setup-card-left">
+                                                                    <div class="account-avatar">
+                                                                        {triggerAccountInitials}
+                                                                    </div>
+                                                                    <div>
+                                                                        <div class="account-email">
+                                                                            {triggerAccountEmail}
+                                                                        </div>
+                                                                        <div class="account-subtitle">Used in 1 workflow</div>
+                                                                    </div>
+                                                                </div>
+                                                                <div>
+                                                                    <button class="setup-card-btn" onclick={handleConnectCurrentApp}>Change</button>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+
+                                                        <!-- Security helper description -->
+                                                        <div class="security-footer-text">
+                                                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-top: 2px;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                                                            <span>
+                                                                Salesforce is a secure partner. <span><a href="#">Your credentials are encrypted and can be removed at any time.</a></span>
+                                                            </span>
+                                                        </div>
+                                                    </template>
+
+                                                    <!-- CONFIGURE TAB -->
+                                                    <template if:true={isConfigureTab}>
+                                                        <div style="font-weight: 700; font-size: 13px; color: var(--ink); margin-bottom: 4px;">ENTRY CONDITIONS</div>
+                                                        <div style="font-size: 12px; color: #94A3B8; margin-bottom: 20px;">Only trigger when these conditions are met</div>
+                                                        
+                                                        <div class="slds-grid slds-grid_vertical-align-center slds-m-bottom_large">
+                                                            <div class="slds-col slds-size_1-of-3" style="font-size: 12px; font-weight: 600; color: #64748B;">Condition requirements</div>
+                                                            <div class="slds-col slds-size_2-of-3">
+                                                                <lightning-combobox variant="label-hidden" value={workflow.conditionRequirement} options={conditionRequirementOptions} onchange={handleRequirementChange} disabled={isObjectDisabled}></lightning-combobox>
+                                                            </div>
+                                                        </div>
+
+                                                        <template if:true={isConditionEnabled}>
+                                                            <div class="condition-rows">
+                                                                <template for:each={processedConditions} for:item="cond">
+                                                                    <div key={cond.id} class="slds-m-bottom_small" style="background: #F8FAFC; border: 1px solid #E2E8F0; padding: 12px; border-radius: 8px;">
+                                                                        <template if:true={cond.showAndLabel}>
+                                                                            <div style="font-size: 10px; font-weight: 700; color: #6366F1; text-transform: uppercase; margin: 4px 0 10px 0; letter-spacing: 0.05em;">AND</div>
+                                                                        </template>
+                                                                        
+                                                                        <div class="slds-grid slds-gutters slds-grid_vertical-align-end">
+                                                                            <div class="slds-col slds-size_4-of-12" style="position: relative;">
+                                                                                <div class="slds-m-bottom_xx-small" style="font-size: 10px; font-weight: 700; color: #94A3B8;">FIELD</div>
+                                                                                <div class="slds-combobox_container">
+                                                                                    <div class="slds-combobox slds-dropdown-trigger slds-dropdown-trigger_click slds-is-open" role="combobox" aria-expanded="true" aria-haspopup="listbox">
+                                                                                        <div class="slds-combobox__form-element slds-input-has-icon slds-input-has-icon_right" role="none">
+                                                                                            <input type="text" class="slds-input slds-combobox__input" placeholder="Search fields..." value={cond.displayVal} oninput={handleConditionFieldSearch} onfocus={toggleConditionFieldDropdown} onblur={handleConditionFieldBlur} data-index={cond.index} style="border-radius: 8px; font-size: 13px; padding-right: 30px;" required />
+                                                                                            <span class="slds-icon_container slds-icon-utility-down slds-input__icon slds-input__icon_right" style="right: 12px;">
+                                                                                                <lightning-icon icon-name="utility:down" size="xx-small" class="slds-icon slds-icon_x-small slds-icon-text-default"></lightning-icon>
+                                                                                            </span>
+                                                                                        </div>
+                                                                                        <template if:true={cond.showDropdown}>
+                                                                                            <div class="slds-dropdown slds-dropdown_fluid" role="listbox" style="max-height: 200px; overflow-y: auto; border-radius: 8px; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.05);">
+                                                                                                <ul class="slds-listbox slds-listbox_vertical" role="presentation">
+                                                                                                    <template for:each={cond.filteredFields} for:item="f">
+                                                                                                        <li key={f.value} role="presentation" class="slds-listbox__item" onmousedown={handleConditionFieldSelect} data-value={f.value} data-index={cond.index}>
+                                                                                                            <div class="slds-media slds-listbox__option slds-listbox__option_plain slds-media_small" role="option">
+                                                                                                                <span class="slds-media__body">
+                                                                                                                    <span class="slds-listbox__option-text slds-listbox__option-text_entity" style="font-size: 13px; color: #0F172A;">{f.label}</span>
+                                                                                                                </span>
+                                                                                                            </div>
+                                                                                                        </li>
+                                                                                                    </template>
+                                                                                                    <template if:false={cond.filteredFields.length}>
+                                                                                                        <li role="presentation" class="slds-listbox__item">
+                                                                                                            <div class="slds-media slds-listbox__option slds-listbox__option_plain slds-media_small" role="option" style="justify-content: center; padding: 12px; color: #64748B;">
+                                                                                                                No fields found
+                                                                                                            </div>
+                                                                                                        </li>
+                                                                                                    </template>
+                                                                                                </ul>
+                                                                                            </div>
+                                                                                        </template>
+                                                                                    </div>
+                                                                                </div>
+                                                                            </div>
+                                                                            <div class="slds-col slds-size_4-of-12">
+                                                                                <div class="slds-m-bottom_xx-small" style="font-size: 10px; font-weight: 700; color: #94A3B8;">OPERATOR</div>
+                                                                                <lightning-combobox variant="label-hidden" value={cond.operator} options={operatorOptions} data-index={cond.index} data-name="operator" onchange={handleConditionChange}></lightning-combobox>
+                                                                            </div>
+                                                                            <div class="slds-col slds-size_3-of-12">
+                                                                                <div class="slds-m-bottom_xx-small" style="font-size: 10px; font-weight: 700; color: #94A3B8;">VALUE</div>
+                                                                                <template if:true={cond.isPicklist}>
+                                                                                    <lightning-combobox variant="label-hidden" placeholder="Select..." value={cond.value} options={cond.picklistValues} data-index={cond.index} data-name="value" onchange={handleConditionChange}></lightning-combobox>
+                                                                                </template>
+                                                                                <template if:false={cond.isPicklist}>
+                                                                                    <lightning-input variant="label-hidden" placeholder="Enter..." value={cond.value} data-index={cond.index} data-name="value" onchange={handleConditionChange}></lightning-input>
+                                                                                </template>
+                                                                            </div>
+                                                                            <div class="slds-col slds-size_1-of-12 slds-text-align_right">
+                                                                                <button class="action-icon-btn" style="border: 1px solid #CBD5E1; border-radius: 8px; padding: 6px; height: 32px; width: 32px; background: white;" onclick={removeCondition} data-id={cond.id}>
+                                                                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#EF4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                                                                                </button>
+                                                                            </div>
+                                                                        </div>
+                                                                    </div>
+                                                                </template>
+                                                                <button class="builder-btn secondary" style="margin-top: 12px; width: 100%; justify-content: center;" onclick={addCondition}>
+                                                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                                                                    Add condition
+                                                                </button>
+                                                            </div>
+                                                        </template>
+                                                    </template>
+
+                                                    <!-- TEST TAB -->
+                                                    <template if:true={isTestTab}>
+                                                        <div style="text-align: center; padding: 24px 0;">
+                                                            <div style="width: 56px; height: 56px; background: #EEF2FF; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px;">
+                                                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#4F46E5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                                                            </div>
+                                                            <h3 style="font-size: 15px; font-weight: 700; color: #0F172A; margin-bottom: 8px;">Test your workflow</h3>
+                                                            <p style="font-size: 13px; color: #64748B; margin-bottom: 24px;">Run a test execution using mock data to ensure correct routing and payload formatting.</p>
+                                                            <button class="continue-btn" onclick={handleActivate} style="background: #4F46E5; color: white; border: none; font-weight: 600; width: auto; display: inline-flex; padding: 10px 24px;">Run Test Execution</button>
+                                                        </div>
+                                                    </template>
+                                                </div>
+
+                                                <div class="config-footer">
+                                                    <button class="continue-btn" onclick={handleContinue} disabled={isContinueDisabled}>Continue &rarr;</button>
+                                                </div>
+                                            </template>
+                                            <template if:true={isActionStepSelected}>
+                                                <template if:true={isSlack}>
+                                                    <c-sync-force-slack-config workflow={workflow}
+                                                        connections={connections} object-fields={objectFields}
+                                                        onworkflowchange={handleChildWorkflowChange}
+                                                        onclose={handleCloseConfig} onreconnect={handleChildReconnect}>
+                                                    </c-sync-force-slack-config>
+                                                </template>
+                                                <template if:true={isGoogleDrive}>
+                                                    <c-sync-force-google-drive-config workflow={workflow}
+                                                        connections={connections} object-fields={objectFields}
+                                                        onworkflowchange={handleChildWorkflowChange}
+                                                        onclose={handleCloseConfig} onreconnect={handleChildReconnect}>
+                                                    </c-sync-force-google-drive-config>
+                                                </template>
+                                                <template if:true={isGoogleCalendar}>
+                                                    <c-google-calendar-workflow-panel>
+                                                    </c-google-calendar-workflow-panel>
+                                                </template>
+                                                <template if:true={isOtherApp}>
+                                                    <!-- Fallback inline for Gmail, Jira, HubSpot, QuickBooks -->
+                                                    <div class="config-tabs">
+                                                        <div class={setupTabClass} onclick={handleSelectTab}
+                                                            data-tab="setup">Setup</div>
+                                                        <div class={configureTabClass} onclick={handleSelectTab}
+                                                            data-tab="configure">Configure</div>
+                                                        <div class={testTabClass} onclick={handleSelectTab}
+                                                            data-tab="test">Test</div>
+                                                    </div>
+                                                    <div class="config-content-scroll">
+                                                        <template if:true={isSetupTab}>
+                                                            <div class="setup-group">
+                                                                <div class="setup-label">App *</div>
+                                                                <div class="setup-card">
+                                                                    <div class="setup-card-left">
+                                                                        <div class="setup-app-name">{selectedApp}<span
+                                                                                class="connected-badge">Connected</span>
+                                                                        </div>
+                                                                    </div>
+                                                                    <div><button class="setup-card-btn"
+                                                                            onclick={handleAppChange}>Change</button>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                            <div class="slds-m-bottom_medium">
+                                                                <lightning-combobox label="ACTION EVENT"
+                                                                    placeholder="Select action..."
+                                                                    value={workflow.action} options={actionOptions}
+                                                                    onchange={handleActionChange}
+                                                                    required></lightning-combobox>
+                                                            </div>
+                                                            <div class="setup-group">
+                                                                <div class="setup-label">Account *</div>
+                                                                <div class="setup-card">
+                                                                    <div class="setup-card-left">
+                                                                        <div class="account-avatar">
+                                                                            {actionAccountInitials}</div>
+                                                                        <div>
+                                                                            <div class="account-email">
+                                                                                {actionAccountEmail}</div>
+                                                                            <div class="account-subtitle">Used in 1
+                                                                                workflow</div>
+                                                                        </div>
+                                                                    </div>
+                                                                    <div><button class="setup-card-btn"
+                                                                            onclick={handleConnectCurrentApp}>Change</button>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </template>
+                                                        <template if:true={isConfigureTab}>
+                                                            <template if:true={isActionSelected}>
+                                                                <div class="slds-m-bottom_medium">
+                                                                    <lightning-combobox label={channelLabel}
+                                                                        placeholder={channelPlaceholder}
+                                                                        value={workflow.channel}
+                                                                        options={channelOptions}
+                                                                        onchange={handleChannelChange}
+                                                                        required></lightning-combobox>
+                                                                </div>
+                                                            </template>
+                                                            <template if:false={isActionSelected}>
+                                                                <div
+                                                                    style="text-align: center; padding: 32px 16px; color: #64748B;">
+                                                                    <p style="font-weight: 500; font-size: 13px;">Please
+                                                                        select an Action Event in the Setup tab first.
+                                                                    </p>
+                                                                </div>
+                                                            </template>
+                                                        </template>
+                                                        <template if:true={isTestTab}>
+                                                            <div style="text-align: center; padding: 24px 0;">
+                                                                <button class="continue-btn" onclick={handleActivate}
+                                                                    style="background: #4F46E5; color: white; border: none; font-weight: 600; width: auto; display: inline-flex; padding: 10px 24px;">Run
+                                                                    Test</button>
+                                                            </div>
+                                                        </template>
+                                                    </div>
+                                                    <div class="config-footer">
+                                                        <button class="continue-btn" onclick={handleContinue}
+                                                            disabled={isContinueDisabled}>Continue &rarr;</button>
+                                                    </div>
+                                                </template>
+                                            </template>
+
+                                        </div>
+                                    </template>
+
+                                    <!-- Footer Bar when no step is selected -->
+                                    <template if:false={isStepSelected}>
+                                        <div class="footer-bar">
+                                            Configure both steps to activate
+                                        </div>
+                                    </template>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                </template>
+
+                <!-- LOGS PAGE -->
+                <template if:true={isLogs}>
+                    <div
+                        style="background: #FAFAFA; min-height: 100%; border-radius: var(--r-xl); padding-bottom: 40px;">
+                        <div class="sf-content">
+                            <div class="page-header slds-m-bottom_large">
+                                <h1 class="page-title">Execution logs</h1>
+                                <p class="page-subtitle">Every workflow run tracked in real time</p>
+                            </div>
+
+                            <!-- Tabs -->
+                            <div class="logs-tabs">
+                                <div class="logs-tab active">All</div>
+                                <div class="logs-tab">Success</div>
+                                <div class="logs-tab">Failed</div>
+                                <div class="logs-tab">Pending</div>
+                            </div>
+
+                            <!-- Logs Table -->
+                            <div class="logs-table-container">
+                                <table class="logs-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Status</th>
+                                            <th>Workflow</th>
+                                            <th>Trigger</th>
+                                            <th>Record ID</th>
+                                            <th>Error Message</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <template for:each={logs} for:item="log">
+                                            <tr key={log.Id}>
+                                                <td>
+                                                    <span class={log.statusClass}>
+                                                        <div class={log.dotClass}></div> {log.displayStatus}
+                                                    </span>
+                                                </td>
+                                                <td style="font-weight: 700; color: var(--ink);">
+                                                    {log.displayWorkflowName}</td>
+                                                <td style="color: var(--ink-60);">{log.displayTrigger}</td>
+                                                <td
+                                                    style="font-family: monospace; color: var(--ink-30); font-weight: 600;">
+                                                    {log.Target_Record_Id__c}</td>
+                                                <td
+                                                    style="font-size: 11px; color: #DC2626; max-width: 260px; word-break: break-word;">
+                                                    {log.Error_Message__c}</td>
+                                            </tr>
+                                        </template>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+
+                <!-- CONNECTIONS PAGE RESTORED -->
+                <template if:true={isConnections}>
+                    <div class="page-active">
+                        <div class="connections-page-header">
+                            <div>
+                                <h1 class="page-title">Connections</h1>
+                                <p class="page-subtitle">Manage your authenticated apps and accounts</p>
+                            </div>
+                            <button class="pill-btn add-conn-btn" onclick={openAddModal}><lightning-icon
+                                    icon-name="utility:add" size="xx-small"
+                                    class="slds-m-right_x-small"></lightning-icon> Add connection</button>
+                        </div>
+
+                        <div class="connections-toolbar">
+                            <div class="conn-filters">
+                                <button class="conn-filter active">All {connectionCount}</button>
+                                <button class="conn-filter">Active</button>
+                                <button class="conn-filter">Needs attention</button>
+                            </div>
+                            <div class="conn-search">
+                                <lightning-icon icon-name="utility:search" size="xx-small"
+                                    class="search-icon"></lightning-icon>
+                                <input type="text" placeholder="Search connections..." />
+                            </div>
+                        </div>
+
+                        <div class="conn-grid">
+                            <template for:each={enrichedConnections} for:item="conn">
+                                <div key={conn.Id} class={conn.cardClass}>
+                                    <div class="conn-card-inner">
+                                        <!-- Header -->
+                                        <div class="conn-header">
+                                            <div class="conn-app-info">
+                                                <div class={conn.iconContainerClass}>
+                                                    <template if:true={conn.isGoogleDrive}>
+                                                        <div class="conn-icon googledrive"
+                                                            style="width: 24px; height: 24px; display: flex; align-items: center; justify-content: center;">
+                                                            <svg viewBox="0 0 87.3 78" width="18" height="18"
+                                                                xmlns="http://www.w3.org/2000/svg">
+                                                                <path fill="#0066da"
+                                                                    d="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3L27.5 53H0c0 1.55.4 3.1 1.2 4.5z" />
+                                                                <path fill="#00ac47"
+                                                                    d="M43.65 25 29.9 1.2c-1.35.8-2.5 1.9-3.3 3.3l-25.4 44A9.06 9.06 0 0 0 0 53h27.5z" />
+                                                                <path fill="#ea4335"
+                                                                    d="M73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75L86.1 57.5c.8-1.4 1.2-2.95 1.2-4.5H59.798l5.852 11.5z" />
+                                                                <path fill="#00832d"
+                                                                    d="M43.65 25 57.4 1.2C56.05.4 54.5 0 52.9 0H34.4c-1.6 0-3.15.45-4.5 1.2z" />
+                                                                <path fill="#2684fc"
+                                                                    d="M59.8 53H27.5L13.75 76.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" />
+                                                                <path fill="#ffba00"
+                                                                    d="m73.4 26.5-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3L43.65 25 59.8 53h27.45c0-1.55-.4-3.1-1.2-4.5z" />
+                                                            </svg>
+                                                        </div>
+                                                    </template>
+                                                    <template if:true={conn.isGoogleCalendar}>
+                                                        <div class="conn-icon googlecalendar"
+                                                            style="width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; background: #E8F0FE; border-radius: 6px;">
+                                                            <svg viewBox="0 0 24 24" width="18" height="18"
+                                                                xmlns="http://www.w3.org/2000/svg">
+                                                                <rect width="24" height="24" rx="4" fill="#4285F4" />
+                                                                <path fill="#FFFFFF" d="M19 19H5V8h14v11z" />
+                                                                <text x="12" y="16" text-anchor="middle" font-size="8" font-family="Arial" fill="#4285F4" font-weight="bold">31</text>
+                                                            </svg>
+                                                        </div>
+                                                    </template>
+                                                    <template if:false={conn.isGoogleDriveOrCalendar}>
+                                                        <lightning-icon icon-name={conn.iconName} size="small"
+                                                            class={conn.iconClass}></lightning-icon>
+                                                    </template>
+                                                    <div class={conn.statusDotClass}></div>
+                                                </div>
+                                                <div>
+                                                    <div class="conn-app-name">{conn.Type__c}</div>
+                                                    <div class="conn-app-type">{conn.subtitle}</div>
+                                                </div>
+                                            </div>
+                                            <div style="position:relative;">
+                                                <button class="conn-menu-btn" data-id={conn.Id}
+                                                    onclick={handleConnMenuClick}><lightning-icon
+                                                        icon-name="utility:more"
+                                                        size="xx-small"></lightning-icon></button>
+
+                                                <!-- Dropdown Menu -->
+                                                <template if:true={conn.isMenuOpen}>
+                                                    <div class="conn-dropdown">
+                                                        <button class="conn-dropdown-item" data-id={conn.Id}
+                                                            onclick={handleReconnect}><lightning-icon
+                                                                icon-name="utility:refresh"
+                                                                size="xx-small"></lightning-icon> Reconnect</button>
+                                                        <button class="conn-dropdown-item danger" data-id={conn.Id}
+                                                            onclick={handleRemoveConnection}><lightning-icon
+                                                                icon-name="utility:delete"
+                                                                size="xx-small"></lightning-icon> Remove
+                                                            connection</button>
+                                                    </div>
+                                                </template>
+                                            </div>
+                                        </div>
+
+                                        <!-- Account Info -->
+                                        <div class="conn-account">
+                                            <div class={conn.avatarClass}>{conn.initials}</div>
+                                            <div class="conn-account-details">
+                                                <div class="conn-account-name">{conn.Account_Name__c}</div>
+                                                <div class="conn-account-email">{conn.Account_Email__c}</div>
+                                            </div>
+                                            <div class="conn-account-status">
+                                                <template if:true={conn.isActive}>
+                                                    <lightning-icon icon-name="utility:success" size="xx-small"
+                                                        class="status-success"></lightning-icon>
+                                                </template>
+                                                <template if:false={conn.isActive}>
+                                                    <lightning-icon icon-name="utility:error" size="xx-small"
+                                                        class="status-error"></lightning-icon>
+                                                </template>
+                                            </div>
+                                        </div>
+
+                                        <!-- Badges -->
+                                        <div class="conn-badges">
+                                            <div class={conn.statusBadgeClass}>
+                                                <div class="dot"></div> {conn.displayStatus}
+                                            </div>
+                                            <div class={conn.badgeClass}><lightning-icon icon-name="utility:flow"
+                                                    size="xx-small" class="slds-m-right_xxx-small"></lightning-icon>
+                                                {conn.workflowCount} workflows</div>
+                                            <div class={conn.badgeClass}><lightning-icon icon-name="utility:clock"
+                                                    size="xx-small" class="slds-m-right_xxx-small"></lightning-icon>
+                                                {conn.lastSync}</div>
+                                        </div>
+                                    </div>
+                                    <!-- Actions -->
+                                    <div class="conn-actions">
+                                        <button class="conn-action-btn"><lightning-icon icon-name="utility:play"
+                                                size="xx-small"></lightning-icon> Test</button>
+                                        <button class="conn-action-btn switch-btn-action" data-id={conn.Id}
+                                            onclick={openSwitchModal}><lightning-icon icon-name="utility:switch"
+                                                size="xx-small"></lightning-icon> Switch account</button>
+                                        <button class="conn-action-btn icon-only" data-id={conn.Id}
+                                            onclick={openPermissionsModal}><lightning-icon icon-name="utility:lock"
+                                                size="xx-small"></lightning-icon></button>
+                                    </div>
+                                </div>
+                            </template>
+
+
+                        </div>
+                    </div>
+                </template>
+
+                <!-- Modals -->
+                <template if:true={isSwitchModalOpen}>
+                    <section role="dialog" tabindex="-1" class="slds-modal slds-fade-in-open custom-modal">
+                        <div class="slds-modal__container custom-modal-container">
+                            <div class="custom-modal-header">
+                                <h2 class="slds-text-heading_medium slds-hyphenate">Switch {selectedConn.Type__c}
+                                    account</h2>
+                                <p class="custom-modal-subtitle">You'll be redirected to {selectedConn.Type__c} to sign
+                                    in with a different account. Your current connection will be replaced.</p>
+                            </div>
+                            <div class="custom-modal-content slds-p-around_medium">
+                                <div class="conn-account current-account">
+                                    <div class={selectedConn.avatarClass}>{selectedConn.initials}</div>
+                                    <div class="conn-account-details">
+                                        <div class="conn-account-name">{selectedConn.Account_Name__c}</div>
+                                        <div class="conn-account-email">{selectedConn.Account_Email__c}</div>
+                                    </div>
+                                    <div class="current-label">Current</div>
+                                </div>
+                            </div>
+                            <div class="custom-modal-footer">
+                                <button class="pill-btn cancel-btn" onclick={closeModals}>Cancel</button>
+                                <button class="pill-btn primary switch-btn-modal"
+                                    onclick={handleSwitchConnect}><lightning-icon icon-name="utility:switch"
+                                        size="xx-small" variant="inverse" class="slds-m-right_x-small"></lightning-icon>
+                                    Switch account</button>
+                            </div>
+                        </div>
+                    </section>
+                    <div class="slds-backdrop slds-backdrop_open custom-backdrop"></div>
+                </template>
+
+                <template if:true={isPermissionsModalOpen}>
+                    <section role="dialog" tabindex="-1" class="slds-modal slds-fade-in-open custom-modal">
+                        <div class="slds-modal__container custom-modal-container">
+                            <div class="custom-modal-header">
+                                <h2 class="slds-text-heading_medium slds-hyphenate">{selectedConn.Type__c} permissions
+                                </h2>
+                                <p class="custom-modal-subtitle">SyncForce has been granted the following scopes for
+                                    <b>{selectedConn.Account_Name__c}</b>:
+                                </p>
+                            </div>
+                            <div class="custom-modal-content slds-p-around_medium">
+                                <div class="scopes-list">
+                                    <template for:each={selectedScopes} for:item="scope">
+                                        <div key={scope} class="scope-item">
+                                            <lightning-icon icon-name="utility:lock" size="xx-small"
+                                                class="scope-icon"></lightning-icon>
+                                            {scope}
+                                        </div>
+                                    </template>
+                                </div>
+                            </div>
+                            <div class="custom-modal-footer center-footer">
+                                <button class="pill-btn cancel-btn" onclick={closeModals}>Close</button>
+                            </div>
+                        </div>
+                    </section>
+                    <div class="slds-backdrop slds-backdrop_open custom-backdrop"></div>
+                </template>
+
+                <!-- Add Connection Modal (Beautiful Grid Layout) -->
+                <template if:true={isAddModalOpen}>
+                    <section role="dialog" tabindex="-1" class="slds-modal slds-fade-in-open custom-modal">
+                        <div class="slds-modal__container custom-modal-container add-conn-modal-container">
+                            <div class="custom-modal-header">
+                                <h2 class="slds-text-heading_medium slds-hyphenate">Add connection</h2>
+                                <p class="custom-modal-subtitle">Choose a platform to connect to Salesforce</p>
+                            </div>
+                            <div class="custom-modal-content slds-p-around_medium">
+                                <div class="platform-grid">
+                                    <button class="platform-item" data-platform="Slack" onclick={handleAddPlatform}>
+                                        <div class="platform-icon-wrapper slack">
+                                            <svg viewBox="0 0 2447.6 2452.5" width="20" height="20"
+                                                xmlns="http://www.w3.org/2000/svg">
+                                                <g>
+                                                    <path
+                                                        d="m897.4 0c-135.3.1-244.8 109.9-244.7 245.2-.1 135.3 109.5 245.1 244.8 245.2h244.8v-245.1c.1-135.3-109.5-245.1-244.9-245.3.1 0 .1 0 0 0m0 654h-652.6c-135.3.1-244.9 109.9-244.8 245.2-.2 135.3 109.4 245.1 244.7 245.3h652.7c135.3-.1 244.9-109.9 244.8-245.2.1-135.4-109.5-245.2-244.8-245.3z"
+                                                        fill="#36c5f0" />
+                                                    <path
+                                                        d="m2447.6 899.2c.1-135.3-109.5-245.1-244.8-245.2-135.3.1-244.9 109.9-244.8 245.2v245.3h244.8c135.3-.1 244.9-109.9 244.8-245.3zm-652.7 0v-654c.1-135.2-109.4-245-244.7-245.2-135.3.1-244.9 109.9-244.8 245.2v654c-.2 135.3 109.4 245.1 244.7 245.3 135.3-.1 244.9-109.9 244.8-245.3z"
+                                                        fill="#2eb67d" />
+                                                    <path
+                                                        d="m1550.1 2452.5c135.3-.1 244.9-109.9 244.8-245.2.1-135.3-109.5-245.1-244.8-245.2h-244.8v245.2c-.1 135.2 109.5 245 244.8 245.2zm0-654.1h652.7c135.3-.1 244.9-109.9 244.8-245.2.2-135.3-109.4-245.1-244.7-245.3h-652.7c-135.3.1-244.9 109.9-244.8 245.2-.1 135.4 109.4 245.2 244.7 245.3z"
+                                                        fill="#ecb22e" />
+                                                    <path
+                                                        d="m0 1553.2c-.1 135.3 109.5 245.1 244.8 245.2 135.3-.1 244.9-109.9 244.8-245.2v-245.2h-244.8c-135.3.1-244.9 109.9-244.8 245.2zm652.7 0v654c-.2 135.3 109.4 245.1 244.7 245.3 135.3-.1 244.9-109.9 244.8-245.2v-653.9c.2-135.3-109.4-245.1-244.7-245.3-135.4 0-244.9 109.8-244.8 245.1 0 0 0 .1 0 0"
+                                                        fill="#e01e5a" />
+                                                </g>
+                                            </svg>
+                                        </div>
+                                        <span class="platform-name">Slack</span>
+                                    </button>
+                                    <button class="platform-item" data-platform="Google Drive"
+                                        onclick={handleAddPlatform}>
+                                        <div class="platform-icon-wrapper googledrive" style="background: #E8F5E9;">
+                                            <svg viewBox="0 0 87.3 78" width="20" height="20"
+                                                xmlns="http://www.w3.org/2000/svg">
+                                                <path fill="#0066da"
+                                                    d="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3L27.5 53H0c0 1.55.4 3.1 1.2 4.5z" />
+                                                <path fill="#00ac47"
+                                                    d="M43.65 25 29.9 1.2c-1.35.8-2.5 1.9-3.3 3.3l-25.4 44A9.06 9.06 0 0 0 0 53h27.5z" />
+                                                <path fill="#ea4335"
+                                                    d="M73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75L86.1 57.5c.8-1.4 1.2-2.95 1.2-4.5H59.798l5.852 11.5z" />
+                                                <path fill="#00832d"
+                                                    d="M43.65 25 57.4 1.2C56.05.4 54.5 0 52.9 0H34.4c-1.6 0-3.15.45-4.5 1.2z" />
+                                                <path fill="#2684fc"
+                                                    d="M59.8 53H27.5L13.75 76.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" />
+                                                <path fill="#ffba00"
+                                                    d="m73.4 26.5-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3L43.65 25 59.8 53h27.45c0-1.55-.4-3.1-1.2-4.5z" />
+                                            </svg>
+                                        </div>
+                                        <span class="platform-name">Google Drive</span>
+                                    </button>
+                                    <button class="platform-item" data-platform="Gmail" onclick={handleAddPlatform}>
+                                        <div class="platform-icon-wrapper gmail">
+                                            <svg viewBox="0 0 24 24" width="20" height="20"
+                                                xmlns="http://www.w3.org/2000/svg">
+                                                <path
+                                                    d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2z"
+                                                    fill="#E2E8F0" />
+                                                <path
+                                                    d="M22 6c0-1.1-.9-2-2-2h-3.5L12 8.5 7.5 4H4c-1.1 0-2 .9-2 2v2l10 7.5L22 8V6z"
+                                                    fill="#EA4335" />
+                                                <path d="M2 8v10c0 1.1.9 2 2 2h3V9.5L2 8z" fill="#4285F4" />
+                                                <path d="M22 8l-5 1.5V20h3c1.1 0 2-.9 2-2V8z" fill="#34A853" />
+                                                <path d="M17 9.5V20h-3v-7.5l3-3z" fill="#FBBC05" />
+                                            </svg>
+                                        </div>
+                                        <span class="platform-name">Gmail</span>
+                                    </button>
+                                    <button class="platform-item" data-platform="HubSpot" onclick={handleAddPlatform}>
+                                        <div class="platform-icon-wrapper hubspot">
+                                            <svg viewBox="0 0 24 24" width="20" height="20"
+                                                xmlns="http://www.w3.org/2000/svg">
+                                                <circle cx="12" cy="12" r="12" fill="#FF7A59" />
+                                                <path
+                                                    d="M18.164 7.93V5.084a2.198 2.198 0 001.267-1.978v-.067A2.2 2.2 0 0017.238.845h-.067a2.2 2.2 0 00-2.193 2.193v.067a2.196 2.196 0 001.252 1.973l.013.006v2.852a6.22 6.22 0 00-2.969 1.31l.012-.01-7.828-6.095A2.497 2.497 0 104.3 4.656l-.012.006 7.697 5.991a6.176 6.176 0 00-1.038 3.446c0 1.343.425 2.588 1.147 3.607l-.013-.02-2.342 2.343a1.968 1.968 0 00-.58-.095h-.002a2.033 2.033 0 102.033 2.033 1.978 1.978 0 00-.1-.595l.005.014 2.317-2.317a6.247 6.247 0 104.782-11.134l-.036-.005zm-.964 9.378a3.206 3.206 0 113.215-3.207v.002a3.206 3.206 0 01-3.207 3.207z"
+                                                    fill="#FFFFFF" />
+                                            </svg>
+                                        </div>
+                                        <span class="platform-name">HubSpot</span>
+                                    </button>
+                                    <button class="platform-item" data-platform="Jira" onclick={handleAddPlatform}>
+                                        <div class="platform-icon-wrapper jira">
+                                            <svg viewBox="0 0 24 24" width="20" height="20"
+                                                xmlns="http://www.w3.org/2000/svg">
+                                                <path
+                                                    d="M11.571 11.513H0a5.218 5.218 0 0 0 5.232 5.215h2.13v2.057A5.215 5.215 0 0 0 12.575 24V12.518a1.005 1.005 0 0 0-1.005-1.005zm5.723-5.756H5.736a5.215 5.215 0 0 0 5.215 5.214h2.129v2.058a5.218 5.218 0 0 0 5.215 5.214V6.758a1.001 1.001 0 0 0-1.001-1.001zM23.013 0H11.455a5.215 5.215 0 0 0 5.215 5.215h2.129v2.057A5.215 5.215 0 0 0 24 12.483V1.005A1.001 1.001 0 0 0 23.013 0Z"
+                                                    fill="#0052CC" />
+                                            </svg>
+                                        </div>
+                                        <span class="platform-name">Jira</span>
+                                    </button>
+                                    <button class="platform-item" data-platform="QuickBooks"
+                                        onclick={handleAddPlatform}>
+                                        <div class="platform-icon-wrapper quickbooks">
+                                            <svg viewBox="0 0 24 24" width="20" height="20"
+                                                xmlns="http://www.w3.org/2000/svg">
+                                                <path
+                                                    d="M12 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0zm.642 4.1335c.9554 0 1.7296.776 1.7296 1.7332v9.0667h1.6c1.614 0 2.9275-1.3156 2.9275-2.933 0-1.6173-1.3136-2.9333-2.9276-2.9333h-.6654V7.3334h.6654c2.5722 0 4.6577 2.0897 4.6577 4.667 0 2.5774-2.0855 4.6666-4.6577 4.6666H12.642zM7.9837 7.333h3.3291v12.533c-.9555 0-1.73-.7759-1.73-1.7332V9.0662H7.9837c-1.6146 0-2.9277 1.316-2.9277 2.9334 0 1.6175 1.3131 2.9333 2.9277 2.9333h.6654v1.7332h-.6654c-2.5725 0-4.6577-2.0892-4.6577-4.6665 0-2.5771 2.0852-4.6666 4.6577-4.6666Z"
+                                                    fill="#2CA01C" />
+                                            </svg>
+                                        </div>
+                                        <span class="platform-name">QuickBooks</span>
+                                    </button>
+                                    <button class="platform-item" data-platform="Google Calendar" onclick={handleAddPlatform}>
+                                        <div class="platform-icon-wrapper googlecalendar" style="background: #E8F0FE;">
+                                            <svg viewBox="0 0 24 24" width="20" height="20"
+                                                xmlns="http://www.w3.org/2000/svg">
+                                                <rect width="24" height="24" rx="4" fill="#4285F4" />
+                                                <path fill="#FFFFFF" d="M19 19H5V8h14v11z" />
+                                                <text x="12" y="16" text-anchor="middle" font-size="8" font-family="Arial" fill="#4285F4" font-weight="bold">31</text>
+                                            </svg>
+                                        </div>
+                                        <span class="platform-name">Google Calendar</span>
+                                    </button>
+                                    <button class="platform-item" data-platform="Webhook" onclick={handleAddPlatform}>
+                                        <div class="platform-icon-wrapper webhook">
+                                            <svg viewBox="0 0 24 24" width="20" height="20"
+                                                xmlns="http://www.w3.org/2000/svg">
+                                                <rect x="3" y="3" width="18" height="18" rx="4" fill="#475569"
+                                                    stroke="none" />
+                                                <path d="M7 10l3 2-3 2M11 14h6" stroke="#FFFFFF" stroke-width="2"
+                                                    stroke-linecap="round" stroke-linejoin="round" />
+                                            </svg>
+                                        </div>
+                                        <span class="platform-name">Webhook</span>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="custom-modal-footer add-conn-modal-footer">
+                                <button class="pill-btn cancel-btn" onclick={closeModals}>Cancel</button>
+                            </div>
+                        </div>
+                    </section>
+                    <div class="slds-backdrop slds-backdrop_open custom-backdrop"></div>
+                </template>
+            </div>
+        </main>
+    </div>
+</template>

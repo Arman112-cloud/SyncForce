@@ -1,0 +1,242 @@
+<template>
+    <!-- Loading Spinner Overlay -->
+    <template if:true={isLoading}>
+        <div class="gc-loading-overlay">
+            <lightning-spinner alternative-text="Loading" size="medium" variant="brand"></lightning-spinner>
+        </div>
+    </template>
+
+    <!-- Disconnected State -->
+    <template if:false={isConnected}>
+        <div class="gc-connect-wrapper">
+            <div class="gc-connect-card">
+                <div class="gc-logo">
+                    <svg viewBox="0 0 24 24" width="64" height="64" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="24" height="24" rx="4" fill="#4285F4" />
+                        <path fill="#FFFFFF" d="M19 19H5V8h14v11z" />
+                        <text x="12" y="16" text-anchor="middle" font-size="8" font-family="Arial" fill="#4285F4"
+                            font-weight="bold">31</text>
+                    </svg>
+                </div>
+                <h1>Google Calendar</h1>
+                <p>Connect your Google account to authorize SyncForce to schedule, update, delete, and synchronize your
+                    calendar meetings and events directly.</p>
+                <button class="gc-connect-btn" onclick={handleConnect}>
+                    <svg viewBox="0 0 48 48" width="18" height="18" style="margin-right: 8px; vertical-align: middle;"
+                        xmlns="http://www.w3.org/2000/svg">
+                        <path fill="#EA4335"
+                            d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+                        <path fill="#4285F4"
+                            d="M46.5 24c0-1.61-.15-3.16-.41-4.69H24v9.06h12.72c-.55 2.94-2.22 5.43-4.72 7.12l7.3 5.66c4.27-3.93 6.7-9.72 6.7-17.15z" />
+                        <path fill="#FBBC05"
+                            d="M10.54 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.98-6.19z" />
+                        <path fill="#34A853"
+                            d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.3-5.66c-2.03 1.36-4.63 2.17-8.59 2.17-6.26 0-11.57-4.22-13.46-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+                    </svg>
+                    Connect with Google Account
+                </button>
+            </div>
+        </div>
+    </template>
+
+    <!-- Connected State -->
+    <template if:true={isConnected}>
+        <div class="gc-wrapper animate-fade-in">
+            <!-- Connected Banner -->
+            <div class="gc-connected-banner">
+                <div class="gc-banner-left">
+                    <div class="gc-success-icon-wrapper">
+                        <lightning-icon icon-name="utility:success" size="small" class="success-icon"></lightning-icon>
+                    </div>
+                    <div>
+                        <div class="gc-connected-title">Google Calendar Connected</div>
+                        <div class="gc-connected-email">{connectedEmail}</div>
+                    </div>
+                </div>
+                <div class="gc-connected-actions">
+                    <button class="gc-secondary-btn danger" onclick={handleDisconnect}>
+                        Disconnect
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tab Navigation -->
+            <div class="gc-tabs">
+                <button class={tabOverviewClass} onclick={handleTabChange} data-tab="overview">
+                    <lightning-icon icon-name="utility:home" size="xx-small" class="gc-tab-icon"></lightning-icon>
+                    Overview
+                </button>
+                <button class={tabManageClass} onclick={handleTabChange} data-tab="manage">
+                    <lightning-icon icon-name="utility:event" size="xx-small" class="gc-tab-icon"></lightning-icon>
+                    Manage Events
+                </button>
+                <button class={tabCreateClass} onclick={handleTabChange} data-tab="create">
+                    <lightning-icon icon-name="utility:add_event" size="xx-small" class="gc-tab-icon"></lightning-icon>
+                    Create Meeting Event
+                </button>
+            </div>
+
+            <!-- Content Area -->
+            <div class="gc-tab-content">
+                <!-- OVERVIEW TAB -->
+                <template if:true={isOverviewTab}>
+                    <div class="gc-header">
+                        <h1>Google Calendar Integration</h1>
+                        <p>Automate calendar scheduling, track upcoming client meetings, and keep your Salesforce event
+                            records updated seamlessly.</p>
+                    </div>
+
+                    <div class="gc-grid">
+                        <div class="gc-card" onclick={handleTabChange} data-tab="manage">
+                            <div class="gc-card-icon-container calendar">
+                                <lightning-icon icon-name="standard:event" size="small"></lightning-icon>
+                            </div>
+                            <h2>Read Calendars</h2>
+                            <p>Fetch active calendars and view all scheduled meetings directly inside Salesforce.</p>
+                        </div>
+
+                        <div class="gc-card" onclick={handleTabChange} data-tab="create">
+                            <div class="gc-card-icon-container event">
+                                <lightning-icon icon-name="action:log_event" size="small"></lightning-icon>
+                            </div>
+                            <h2>Create Event</h2>
+                            <p>Instantly schedule Google Calendar meetings with automated reminders and descriptions.
+                            </p>
+                        </div>
+
+                        <div class="gc-card" onclick={handleTabChange} data-tab="manage">
+                            <div class="gc-card-icon-container sync">
+                                <lightning-icon icon-name="utility:sync" size="small"></lightning-icon>
+                            </div>
+                            <h2>Sync Meetings</h2>
+                            <p>Keep your Google Calendar events and Salesforce Task/Event records fully synchronized.
+                            </p>
+                        </div>
+
+                        <div class="gc-card" onclick={handleDisconnect}>
+                            <div class="gc-card-icon-container delete">
+                                <lightning-icon icon-name="utility:delete" size="small"></lightning-icon>
+                            </div>
+                            <h2>Revoke Access</h2>
+                            <p>Disconnect Google Calendar credentials and remove access permissions securely.</p>
+                        </div>
+                    </div>
+                </template>
+
+                <!-- MANAGE TAB -->
+                <template if:true={isManageTab}>
+                    <div class="gc-manage-header">
+                        <div class="gc-calendar-selector">
+                            <lightning-combobox label="Select Google Calendar" value={selectedCalendarId}
+                                options={calendars} onchange={handleCalendarChange} class="gc-combo">
+                            </lightning-combobox>
+                        </div>
+                        <button class="gc-refresh-btn" onclick={fetchEventsList}>
+                            <lightning-icon icon-name="utility:refresh" size="xx-small"
+                                style="margin-right: 4px;"></lightning-icon>
+                            Refresh
+                        </button>
+                    </div>
+
+                    <!-- Events List -->
+                    <div class="gc-events-list">
+                        <template if:true={hasEvents}>
+                            <template for:each={events} for:item="event">
+                                <div key={event.id} class="gc-event-row animate-fade-in">
+                                    <div class="gc-event-meta">
+                                        <div class="gc-event-calendar-badge">
+                                            <lightning-icon icon-name="utility:event" size="small"
+                                                class="event-row-icon"></lightning-icon>
+                                        </div>
+                                        <div class="gc-event-details">
+                                            <h3>{event.title}</h3>
+                                            <p class="gc-event-time">
+                                                <lightning-icon icon-name="utility:clock" size="xx-small"
+                                                    class="inline-icon"></lightning-icon>
+                                                {event.startFormatted} &mdash; {event.endFormatted}
+                                            </p>
+                                            <template if:true={event.location}>
+                                                <p class="gc-event-loc">
+                                                    <lightning-icon icon-name="utility:location" size="xx-small"
+                                                        class="inline-icon"></lightning-icon>
+                                                    {event.location}
+                                                </p>
+                                            </template>
+                                            <p class="gc-event-desc">{event.description}</p>
+                                        </div>
+                                    </div>
+                                    <button class="gc-delete-btn" onclick={handleDeleteEvent} data-id={event.id}>
+                                        <lightning-icon icon-name="utility:delete" size="xx-small"
+                                            class="delete-icon"></lightning-icon>
+                                        Delete
+                                    </button>
+                                </div>
+                            </template>
+                        </template>
+
+                        <!-- Empty State -->
+                        <template if:false={hasEvents}>
+                            <div class="gc-empty-state">
+                                <lightning-icon icon-name="utility:event" size="large"
+                                    class="empty-icon"></lightning-icon>
+                                <p class="empty-title">No upcoming events found</p>
+                                <p class="empty-desc">There are no scheduled events on the selected calendar. Create
+                                    your first event now!</p>
+                                <button class="gc-create-btn-sm" onclick={handleTabChange} data-tab="create">+ Create
+                                    Event</button>
+                            </div>
+                        </template>
+                    </div>
+                </template>
+
+                <!-- CREATE TAB -->
+                <template if:true={isCreateTab}>
+                    <div class="gc-form-card animate-slide-in">
+                        <h2>Schedule New Meeting Event</h2>
+                        <p class="form-subtitle">Create a calendar event directly in Google Calendar</p>
+
+                        <form onsubmit={handleCreateEvent} class="gc-event-form">
+                            <div class="form-row-2">
+                                <lightning-combobox label="Google Calendar" value={selectedCalendarId}
+                                    options={calendars} onchange={handleCalendarChange} required>
+                                </lightning-combobox>
+                                <lightning-input label="Meeting Title" placeholder="Sales Discovery Call" value={title}
+                                    data-field="title" onchange={handleInputChange} required>
+                                </lightning-input>
+                            </div>
+
+                            <div class="form-row-2">
+                                <lightning-input type="datetime" label="Start Date & Time" value={startDateTime}
+                                    data-field="startDateTime" onchange={handleInputChange} required>
+                                </lightning-input>
+                                <lightning-input type="datetime" label="End Date & Time" value={endDateTime}
+                                    data-field="endDateTime" onchange={handleInputChange} required>
+                                </lightning-input>
+                            </div>
+
+                            <div class="form-group-full">
+                                <lightning-input label="Location / Video Call URL"
+                                    placeholder="Google Meet or Office Address" value={location} data-field="location"
+                                    onchange={handleInputChange}>
+                                </lightning-input>
+                            </div>
+
+                            <div class="form-group-full">
+                                <lightning-textarea label="Description"
+                                    placeholder="Discuss onboarding flow and next steps for Salesforce integration."
+                                    value={description} data-field="description" onchange={handleInputChange} rows="4">
+                                </lightning-textarea>
+                            </div>
+
+                            <div class="form-actions">
+                                <button class="gc-cancel-btn" type="button" onclick={handleTabChange}
+                                    data-tab="overview">Cancel</button>
+                                <button class="gc-submit-btn" type="submit">Schedule Meeting</button>
+                            </div>
+                        </form>
+                    </div>
+                </template>
+            </div>
+        </div>
+    </template>
+</template>

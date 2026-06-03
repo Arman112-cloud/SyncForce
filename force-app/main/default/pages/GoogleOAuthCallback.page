@@ -1,0 +1,18 @@
+<apex:page controller="GoogleOAuthCallbackController" showHeader="false">
+
+<script>
+
+window.opener.postMessage(
+{
+    tokenResponse: "{!JSENCODE(tokenResponse)}"
+},
+"*"
+);
+
+window.close();
+
+</script>
+
+Google OAuth Success
+
+</apex:page>

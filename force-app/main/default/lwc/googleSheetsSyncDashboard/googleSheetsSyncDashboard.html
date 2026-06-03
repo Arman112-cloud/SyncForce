@@ -1,0 +1,686 @@
+<template>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <lightning-icon icon-name="utility:sync" alternative-text="Sync" size="medium" class="logo-icon"></lightning-icon>
+                <div>
+                    <h1 class="logo-title">Sheets Sync</h1>
+                    <p class="logo-subtitle">for Salesforce</p>
+                </div>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <template for:each={sidebarMenu} for:item="item">
+                    <button key={item.value} 
+                            onclick={handleMenuClick} 
+                            data-menu={item.value}
+                            class="nav-item">
+                        <lightning-icon icon-name={item.icon} size="small" class="nav-icon"></lightning-icon>
+                        <span class="nav-label">{item.label}</span>
+                    </button>
+                </template>
+            </nav>
+
+            <div class="sidebar-footer">
+                <img src="/profilephoto/005/T" class="user-avatar" alt="Avatar" fallback-src="https://www.gravatar.com/avatar/00000000000000000000000000000000?d=mp&f=y" />
+                <div class="user-info">
+                    <span class="user-name">Priya Sharma</span>
+                    <span class="user-role">System Administrator</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <main class="workspace">
+            <header class="workspace-header">
+                <div>
+                    <h2 class="workspace-title">Salesforce + Google Sheets Integration</h2>
+                    <p class="workspace-subtitle">Sync Salesforce records with Google Sheets seamlessly</p>
+                </div>
+                <div class="header-actions">
+                    <button class="btn btn-secondary" onclick={loadData}>
+                        <lightning-icon icon-name="utility:refresh" size="xx-small" class="btn-icon"></lightning-icon>
+                        Refresh Status
+                    </button>
+                    <button class="btn btn-primary" onclick={startWizard}>
+                        <lightning-icon icon-name="utility:add" size="xx-small" class="btn-icon-light"></lightning-icon>
+                        Create New Sync
+                    </button>
+                </div>
+            </header>
+
+            <!-- Loading Spinner -->
+            <template if:true={isLoading}>
+                <div class="spinner-container">
+                    <lightning-spinner alternative-text="Loading" size="medium" variant="brand"></lightning-spinner>
+                </div>
+            </template>
+
+            <!-- Wizard Setup Flow -->
+            <template if:true={wizardActive}>
+                <section class="card wizard-card">
+                    <!-- Progress Indicator -->
+                    <div class="wizard-progress">
+                        <div class={stepClass1}>
+                            <span class="step-num">1</span>
+                            <span class="step-label">Authenticate</span>
+                        </div>
+                        <div class={stepClass2}>
+                            <span class="step-num">2</span>
+                            <span class="step-label">Select Object</span>
+                        </div>
+                        <div class={stepClass3}>
+                            <span class="step-num">3</span>
+                            <span class="step-label">Google Sheet</span>
+                        </div>
+                        <div class={stepClass4}>
+                            <span class="step-num">4</span>
+                            <span class="step-label">Field Mapping</span>
+                        </div>
+                        <div class={stepClass5}>
+                            <span class="step-num">5</span>
+                            <span class="step-label">Sync Settings</span>
+                        </div>
+                        <div class={stepClass6}>
+                            <span class="step-num">6</span>
+                            <span class="step-label">Review & Activate</span>
+                        </div>
+                    </div>
+
+                    <!-- Step 1: Authenticate -->
+                    <template if:true={step1}>
+                        <div class="step-content animate-slide-in">
+                            <h3 class="step-title">Authenticate with Google</h3>
+                            <p class="step-subtitle">Connect your Google account to authorize access to Google Sheets.</p>
+                            
+                            <div class="auth-box">
+                                <div class="auth-graphic">
+                                    <div class="graphic-node salesforce">Salesforce</div>
+                                    <div class="graphic-line">
+                                        <lightning-icon icon-name="utility:success" size="small" class="success-icon"></lightning-icon>
+                                    </div>
+                                    <div class="graphic-node google">Google</div>
+                                </div>
+                                
+                                <template if:false={isGoogleConnected}>
+                                    <button class="btn btn-primary btn-google" onclick={connectGoogle}>
+                                        <img src="https://upload.wikimedia.org/wikipedia/commons/5/53/Google_%22G%22_Logo.svg" class="google-logo" alt="Google" />
+                                        Connect with Google
+                                    </button>
+                                    <p class="auth-disclaimer">We use secure OAuth 2.0 protocol for authentication.</p>
+                                </template>
+                                
+                                <template if:true={isGoogleConnected}>
+                                    <div class="auth-success-badge">
+                                        <lightning-icon icon-name="utility:success" size="small" class="success-icon"></lightning-icon>
+                                        <div class="badge-text">
+                                            <span class="badge-title">Connected Successfully</span>
+                                            <span class="badge-email">{connection.Account_Email__c}</span>
+                                        </div>
+                                        <button class="btn btn-secondary disconnect-btn" onclick={disconnectGoogle}>Disconnect</button>
+                                    </div>
+                                </template>
+                            </div>
+
+                            <div class="wizard-footer">
+                                <button class="btn btn-secondary" onclick={cancelWizard}>Cancel</button>
+                                <button class="btn btn-primary" onclick={nextStep} disabled={isNextStep1Disabled}>Next</button>
+                            </div>
+                        </div>
+                    </template>
+
+                    <!-- Step 2: Select Object -->
+                    <template if:true={step2}>
+                        <div class="step-content animate-slide-in">
+                            <h3 class="step-title">Select Salesforce Object</h3>
+                            <p class="step-subtitle">Choose the object you want to sync with Google Sheets.</p>
+
+                            <div class="search-container">
+                                <lightning-input type="search" placeholder="Search objects..." onchange={handleSearchObjects} value={searchObjQuery} class="search-input"></lightning-input>
+                            </div>
+
+                            <div class="object-list">
+                                <template for:each={filteredObjects} for:item="obj">
+                                    <div key={obj.value} 
+                                         class="object-item" 
+                                         onclick={selectObject} 
+                                         data-value={obj.value}>
+                                        <div class="object-meta">
+                                            <lightning-icon icon-name="utility:table" size="small" class="object-icon"></lightning-icon>
+                                            <div class="object-details">
+                                                <span class="object-label">{obj.label}</span>
+                                                <span class="object-api-name">{obj.value}</span>
+                                            </div>
+                                        </div>
+                                        <lightning-icon icon-name="utility:check" size="x-small" class="check-icon" if:true={selectedObject}></lightning-icon>
+                                    </div>
+                                </template>
+                            </div>
+
+                            <div class="wizard-footer">
+                                <button class="btn btn-secondary" onclick={prevStep}>Back</button>
+                                <button class="btn btn-primary" onclick={nextStep}>Next</button>
+                            </div>
+                        </div>
+                    </template>
+
+                    <!-- Step 3: Google Sheet -->
+                    <template if:true={step3}>
+                        <div class="step-content animate-slide-in">
+                            <h3 class="step-title">Create or Select Google Sheet</h3>
+                            <p class="step-subtitle">Choose an existing Google Sheet or create a new one.</p>
+
+                            <div class="sheet-tabs">
+                                <button class="sheet-tab" onclick={handleSheetOption} data-option="create" disabled={isCreateOptionDisabled}>Create New Sheet</button>
+                                <button class="sheet-tab" onclick={handleSheetOption} data-option="select" disabled={isSelectOptionDisabled}>Select Existing Sheet</button>
+                            </div>
+
+                            <div class="form-container">
+                                <template if:true={isSheetOptionCreate}>
+                                    <div class="form-group">
+                                        <lightning-input label="Spreadsheet Name" required onchange={handleSpreadsheetName} value={spreadsheetName} placeholder="Account Master"></lightning-input>
+                                    </div>
+                                    <div class="form-group">
+                                        <lightning-input label="Worksheet Name" required onchange={handleWorksheetName} value={worksheetName} placeholder="Accounts"></lightning-input>
+                                    </div>
+                                </template>
+
+                                <template if:true={isSheetOptionSelect}>
+                                    <div class="form-group">
+                                        <label class="form-label">Select Spreadsheet</label>
+                                        <select class="custom-select" onchange={handleSpreadsheetChange}>
+                                            <option value="">-- Choose Spreadsheet --</option>
+                                            <template for:each={spreadsheets} for:item="s">
+                                                <option key={s.value} value={s.value}>{s.label}</option>
+                                            </template>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Select Worksheet Name</label>
+                                        <select class="custom-select" onchange={handleWorksheetChange}>
+                                            <option value="">-- Choose Worksheet --</option>
+                                            <template for:each={worksheets} for:item="w">
+                                                <option key={w.value} value={w.value}>{w.label}</option>
+                                            </template>
+                                        </select>
+                                    </div>
+                                </template>
+
+                                <div class="form-group">
+                                    <lightning-textarea label="Description (Optional)" onchange={handleDescription} value={description} placeholder="This sheet will store Salesforce record updates."></lightning-textarea>
+                                </div>
+                            </div>
+
+                            <div class="wizard-footer">
+                                <button class="btn btn-secondary" onclick={prevStep}>Back</button>
+                                <button class="btn btn-primary" onclick={nextStep}>Next</button>
+                            </div>
+                        </div>
+                    </template>
+
+                    <!-- Step 4: Field Mapping -->
+                    <template if:true={step4}>
+                        <div class="step-content animate-slide-in">
+                            <div class="step-header-with-actions">
+                                <div>
+                                    <h3 class="step-title">Map Fields</h3>
+                                    <p class="step-subtitle">Map Salesforce fields with Google Sheet columns.</p>
+                                </div>
+                                <button class="btn btn-secondary" onclick={autoMapFields}>
+                                    <lightning-icon icon-name="utility:magicwand" size="xx-small" class="btn-icon"></lightning-icon>
+                                    Auto Map
+                                </button>
+                            </div>
+
+                            <div class="mapping-table-header">
+                                <span>Salesforce Fields</span>
+                                <span>Google Sheet Columns</span>
+                            </div>
+
+                            <div class="mapping-list">
+                                <template for:each={fieldMappings} for:item="map">
+                                    <div key={map.sfField} class="mapping-row">
+                                        <div class="sf-field-info">
+                                            <span class="sf-field-label">{map.sfLabel} ({map.sfType})</span>
+                                        </div>
+                                        <div class="arrow-connector">→</div>
+                                        <div class="sheet-column-input">
+                                            <lightning-input value={map.sheetColumn} 
+                                                             data-field={map.sfField} 
+                                                             onchange={handleMappingChange}
+                                                             variant="label-hidden" 
+                                                             class="mapping-input-field"></lightning-input>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+
+                            <div class="wizard-footer">
+                                <button class="btn btn-secondary" onclick={prevStep}>Back</button>
+                                <button class="btn btn-primary" onclick={nextStep}>Next</button>
+                            </div>
+                        </div>
+                    </template>
+
+                    <!-- Step 5: Sync Settings -->
+                    <template if:true={step5}>
+                        <div class="step-content animate-slide-in">
+                            <h3 class="step-title">Sync Settings</h3>
+                            <p class="step-subtitle">Configure how data will sync between Salesforce and Google Sheets.</p>
+
+                            <div class="settings-grid">
+                                <div class="settings-card">
+                                    <span class="card-title">Sync Direction</span>
+                                    <div class="direction-select">
+                                        <label class="radio-label">
+                                            <input type="radio" name="direction" value="Salesforce -> Sheet" checked onchange={handleDirectionChange} />
+                                            <span>Salesforce → Google Sheet</span>
+                                        </label>
+                                        <label class="radio-label">
+                                            <input type="radio" name="direction" value="Sheet -> Salesforce" onchange={handleDirectionChange} />
+                                            <span>Google Sheet → Salesforce</span>
+                                        </label>
+                                        <label class="radio-label">
+                                            <input type="radio" name="direction" value="Two-way Sync" onchange={handleDirectionChange} />
+                                            <span>Two-way Sync</span>
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div class="settings-card">
+                                    <span class="card-title">Sync Frequency</span>
+                                    <select class="custom-select" onchange={handleFrequencyChange}>
+                                        <option value="Real-time (Triggers + Webhooks)">Real-time (Triggers + Webhooks)</option>
+                                        <option value="Every 15 Minutes">Every 15 Minutes</option>
+                                        <option value="Daily">Daily</option>
+                                    </select>
+                                </div>
+
+                                <div class="settings-card">
+                                    <span class="card-title">Conflict Resolution</span>
+                                    <select class="custom-select" onchange={handleConflictChange}>
+                                        <option value="Salesforce Wins">Salesforce Wins</option>
+                                        <option value="Google Sheet Wins">Google Sheet Wins</option>
+                                    </select>
+                                </div>
+
+                                <div class="settings-card">
+                                    <span class="card-title">Delete Behavior</span>
+                                    <select class="custom-select" onchange={handleDeleteChange}>
+                                        <option value="Delete records in both systems">Delete records in both systems</option>
+                                        <option value="Do nothing">Do nothing</option>
+                                    </select>
+                                </div>
+
+                                <div class="settings-card">
+                                    <span class="card-title">Retry Configuration</span>
+                                    <div class="retry-inputs">
+                                        <lightning-input type="number" label="Retry Attempts" value={retryAttempts} onchange={handleRetryAttempts}></lightning-input>
+                                        <select class="custom-select inline-select" onchange={handleRetryInterval}>
+                                            <option value="5 Minutes">5 Minutes</option>
+                                            <option value="15 Minutes">15 Minutes</option>
+                                            <option value="1 Hour">1 Hour</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="wizard-footer">
+                                <button class="btn btn-secondary" onclick={prevStep}>Back</button>
+                                <button class="btn btn-primary" onclick={nextStep}>Next</button>
+                            </div>
+                        </div>
+                    </template>
+
+                    <!-- Step 6: Review & Activate -->
+                    <template if:true={step6}>
+                        <div class="step-content animate-slide-in">
+                            <h3 class="step-title">Review & Activate</h3>
+                            <p class="step-subtitle">Review your configuration before activating sync.</p>
+
+                            <template if:false={wizardActivated}>
+                                <div class="review-table">
+                                    <div class="review-row">
+                                        <span class="review-label">Salesforce Object</span>
+                                        <span class="review-val">{selectedObject}</span>
+                                    </div>
+                                    <div class="review-row">
+                                        <span class="review-label">Google Sheet</span>
+                                        <span class="review-val">{spreadsheetName} / {worksheetName}</span>
+                                    </div>
+                                    <div class="review-row">
+                                        <span class="review-label">Sync Direction</span>
+                                        <span class="review-val">{syncDirection}</span>
+                                    </div>
+                                    <div class="review-row">
+                                        <span class="review-label">Sync Frequency</span>
+                                        <span class="review-val">{syncFrequency}</span>
+                                    </div>
+                                    <div class="review-row">
+                                        <span class="review-label">Mapped Fields</span>
+                                        <span class="review-val">{fieldMappings.length} Fields</span>
+                                    </div>
+                                    <div class="review-row">
+                                        <span class="review-label">Conflict Resolution</span>
+                                        <span class="review-val">{conflictResolution}</span>
+                                    </div>
+                                    <div class="review-row">
+                                        <span class="review-label">Delete Behavior</span>
+                                        <span class="review-val">{deleteBehavior}</span>
+                                    </div>
+                                </div>
+
+                                <div class="info-banner">
+                                    <lightning-icon icon-name="utility:info" size="small" class="info-icon"></lightning-icon>
+                                    <div class="banner-content">
+                                        <span class="banner-title">Your integration is ready!</span>
+                                        <span class="banner-desc">Click "Activate Sync" to start synchronizing data.</span>
+                                    </div>
+                                </div>
+
+                                <div class="wizard-footer">
+                                    <button class="btn btn-secondary" onclick={prevStep}>Back</button>
+                                    <button class="btn btn-success" onclick={activateSync}>Activate Sync</button>
+                                </div>
+                            </template>
+
+                            <template if:true={wizardActivated}>
+                                <div class="success-screen">
+                                    <div class="success-graphic">
+                                        <lightning-icon icon-name="utility:success" size="large" class="success-check-icon"></lightning-icon>
+                                    </div>
+                                    <h4 class="success-title">Integration Activated Successfully!</h4>
+                                    <p class="success-desc">Your data will now sync between Salesforce and Google Sheets based on your configuration.</p>
+                                    
+                                    <div class="success-actions">
+                                        <button class="btn btn-secondary" onclick={cancelWizard}>Go to Dashboard</button>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </template>
+                </section>
+            </template>
+
+            <!-- Normal Pages (Not Wizard) -->
+            <template if:false={wizardActive}>
+                
+                <!-- Google Connection Settings Dashboard (Home Page / Dashboard View) -->
+                <template if:true={menuDashboard}>
+                    <section class="stats-row">
+                        <!-- Connection status card -->
+                        <div class="card stat-card">
+                            <div class="stat-card-header">
+                                <span class="stat-card-title">Google Connection</span>
+                                <div class="status-indicator-badge connected" if:true={isGoogleConnected}>Connected</div>
+                                <div class="status-indicator-badge disconnected" if:false={isGoogleConnected}>Not Connected</div>
+                            </div>
+                            <div class="stat-card-body">
+                                <lightning-icon icon-name="utility:world" size="medium" class="stat-card-icon"></lightning-icon>
+                                <div class="connection-details">
+                                    <span class="connection-user">{stats.connectedEmail}</span>
+                                    <span class="connection-time">Last Sync: {stats.lastSyncTime}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Object connections card -->
+                        <div class="card stat-card">
+                            <span class="stat-card-title">Connected Objects</span>
+                            <div class="stat-number">{stats.activeSyncs}</div>
+                            <span class="stat-desc">Active sync flows</span>
+                        </div>
+
+                        <!-- Sync count card -->
+                        <div class="card stat-card">
+                            <span class="stat-card-title">Active Sync Jobs</span>
+                            <div class="stat-number">{stats.activeSyncs}</div>
+                            <span class="stat-desc">Active trigger loops</span>
+                        </div>
+
+                        <!-- Failed count card -->
+                        <div class="card stat-card">
+                            <span class="stat-card-title">Failed Syncs</span>
+                            <div class="stat-number failed">{stats.failedSyncs}</div>
+                            <span class="stat-desc">Errors in last 50 runs</span>
+                        </div>
+                    </section>
+                </template>
+
+                <!-- Connected Objects Table -->
+                <template if:true={menuConnectedObjects}>
+                    <section class="card table-card">
+                        <header class="table-card-header">
+                            <h3 class="table-title">Connected Objects</h3>
+                            <div class="search-and-filters">
+                                <lightning-input type="search" placeholder="Search connections..." variant="label-hidden" class="table-search"></lightning-input>
+                            </div>
+                        </header>
+
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Object</th>
+                                    <th>Google Sheet</th>
+                                    <th>Direction</th>
+                                    <th>Status</th>
+                                    <th>Last Sync</th>
+                                    <th>Records</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <template for:each={syncConfigs} for:item="sync">
+                                    <tr key={sync.Id}>
+                                        <td class="obj-column">
+                                            <div class="table-obj-cell">
+                                                <lightning-icon icon-name="utility:table" size="x-small" class="table-icon"></lightning-icon>
+                                                <span>{sync.Salesforce_Object__c}</span>
+                                            </div>
+                                        </td>
+                                        <td>{sync.Spreadsheet_Name__c} / {sync.Worksheet_Name__c}</td>
+                                        <td>
+                                            <div class="direction-badge">{sync.Sync_Direction__c}</div>
+                                        </td>
+                                        <td>
+                                            <span class="status-dot-active" if:true={sync.Status__c}></span >
+                                            <span class="status-label">{sync.Status__c}</span>
+                                        </td>
+                                        <td>{sync.Last_Sync__c}</td>
+                                        <td>{sync.Records_Synced__c}</td>
+                                        <td>
+                                            <div class="actions-cell">
+                                                <button class="btn btn-secondary btn-table-action" onclick={handleSyncNow} data-id={sync.Id}>Sync Now</button>
+                                                <button class="btn btn-secondary btn-table-action" onclick={handleToggleSync} data-id={sync.Id}>Toggle</button>
+                                                <button class="btn btn-secondary btn-table-action btn-delete" onclick={handleDeleteSync} data-id={sync.Id}>Delete</button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </template>
+                                <template if:false={hasConfigs}>
+                                    <tr>
+                                        <td colspan="7" class="empty-state-cell">
+                                            <lightning-icon icon-name="utility:layers" size="large" class="empty-icon"></lightning-icon>
+                                            <p>No active synchronization configs found. Set up your first sync now!</p>
+                                            <button class="btn btn-primary" onclick={startWizard}>+ Create New Sync</button>
+                                        </td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </section>
+                </template>
+
+                <!-- Sync Activity Logs Page -->
+                <template if:true={menuSyncActivity}>
+                    <section class="card table-card">
+                        <header class="table-card-header">
+                            <h3 class="table-title">Sync Activity Log</h3>
+                        </header>
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Log Name</th>
+                                    <th>Target Record ID</th>
+                                    <th>Status</th>
+                                    <th>Duration (ms)</th>
+                                    <th>Error Message</th>
+                                    <th>Sync Time</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <template for:each={logs} for:item="log">
+                                    <tr key={log.Id}>
+                                        <td>{log.Name}</td>
+                                        <td>{log.Target_Record_Id__c}</td>
+                                        <td>
+                                            <span class="status-indicator-badge success" if:true={log.Status__c}>{log.Status__c}</span>
+                                        </td>
+                                        <td>{log.Execution_Time__c}</td>
+                                        <td class="error-msg-cell">{log.Error_Message__c}</td>
+                                        <td>{log.CreatedDate}</td>
+                                    </tr>
+                                </template>
+                                <template if:false={hasLogs}>
+                                    <tr>
+                                        <td colspan="6" class="empty-state-cell">No activity logs recorded.</td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </section>
+                </template>
+
+                <!-- Google Connection Admin Panel -->
+                <template if:true={menuGoogleConnection}>
+                    <section class="card auth-admin-card">
+                        <h3 class="panel-title">Google Connection</h3>
+                        <p class="panel-subtitle">Manage Google Account authentication credentials and permissions for Google Sheets integration.</p>
+
+                        <div class="auth-admin-box">
+                            <div class="auth-status-panel">
+                                <template if:true={isGoogleConnected}>
+                                    <div class="connection-card-large animate-fade-in">
+                                        <div class="connection-card-header">
+                                            <div class="connection-header-info">
+                                                <div class="avatar-large-container">
+                                                    <img src="/profilephoto/005/T" class="avatar-large" alt="Priya Sharma" />
+                                                </div>
+                                                <div class="connection-user-details">
+                                                    <span class="profile-name">Priya Sharma</span>
+                                                    <span class="profile-email">{connection.Account_Email__c}</span>
+                                                    <span class="status-indicator-badge connected">Connected</span>
+                                                </div>
+                                            </div>
+                                            <button class="btn btn-secondary disconnect-btn" onclick={disconnectGoogle}>Disconnect Account</button>
+                                        </div>
+                                        <hr class="card-divider" />
+                                        <div class="connection-scopes">
+                                            <span class="scopes-title">Authorized Access Scopes</span>
+                                            <div class="scopes-list">
+                                                <span class="scope-tag">https://www.googleapis.com/auth/spreadsheets</span>
+                                                <span class="scope-tag">https://www.googleapis.com/auth/drive</span>
+                                                <span class="scope-tag">https://www.googleapis.com/auth/userinfo.email</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </template>
+
+                                <template if:false={isGoogleConnected}>
+                                    <div class="connection-empty-state">
+                                        <lightning-icon icon-name="utility:world" size="large" class="world-icon"></lightning-icon>
+                                        <h4 class="connection-prompt">Google Account not authenticated</h4>
+                                        <p class="connection-prompt-desc">You need to authenticate using OAuth 2.0 to grant Salesforce access to read and update spreadsheets.</p>
+                                        <button class="btn btn-primary btn-google" onclick={connectGoogle}>
+                                            <img src="https://upload.wikimedia.org/wikipedia/commons/5/53/Google_%22G%22_Logo.svg" class="google-logo" alt="Google" />
+                                            Connect with Google
+                                        </button>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                    </section>
+                </template>
+
+                <!-- Google Calendar Panel -->
+                <template if:true={menuGoogleCalendar}>
+                    <c-google-calendar-workflow-panel></c-google-calendar-workflow-panel>
+                </template>
+
+                <!-- Settings Page -->
+                <template if:true={menuSettings}>
+                    <section class="card settings-panel-card">
+                        <h3 class="panel-title">System Settings</h3>
+                        <p class="panel-subtitle">Configure global integration behavior and sync engine variables.</p>
+                        
+                        <div class="settings-form">
+                            <div class="form-group-card">
+                                <span class="group-title">Apex Execution Queue limits</span>
+                                <lightning-input type="number" label="Max Chained Queueable Jobs" value="50" class="setting-input"></lightning-input>
+                                <p class="setting-desc">Sets governor limits configuration for queueable jobs chain loops.</p>
+                            </div>
+                            
+                            <div class="form-group-card">
+                                <span class="group-title">Conflict Resolution Default</span>
+                                <select class="custom-select">
+                                    <option>Salesforce Wins (Default)</option>
+                                    <option>Google Sheet Wins</option>
+                                </select>
+                            </div>
+
+                            <button class="btn btn-primary save-settings-btn">Save Settings</button>
+                        </div>
+                    </section>
+                </template>
+
+                <!-- Users and Permissions -->
+                <template if:true={menuUsersPermissions}>
+                    <section class="card settings-panel-card">
+                        <h3 class="panel-title">Users & Permissions</h3>
+                        <p class="panel-subtitle">Assign synchronization permission sets to Salesforce users.</p>
+                        
+                        <div class="users-list-panel">
+                            <div class="user-row-item">
+                                <div class="user-meta-info">
+                                    <img src="/profilephoto/005/T" class="user-avatar-sm" alt="Avatar" />
+                                    <div class="user-desc">
+                                        <span class="user-full-name">Priya Sharma</span>
+                                        <span class="user-role-label">System Administrator</span>
+                                    </div>
+                                </div>
+                                <span class="permission-badge admin">Admin Access</span>
+                            </div>
+                            <div class="user-row-item">
+                                <div class="user-meta-info">
+                                    <div class="avatar-placeholder">SK</div>
+                                    <div class="user-desc">
+                                        <span class="user-full-name">Siddharth Kumar</span>
+                                        <span class="user-role-label">Sales Operations Manager</span>
+                                    </div>
+                                </div>
+                                <span class="permission-badge read-write">Sync Editor</span>
+                            </div>
+                        </div>
+                    </section>
+                </template>
+
+                <!-- System Debug logs -->
+                <template if:true={menuLogs}>
+                    <section class="card settings-panel-card">
+                        <h3 class="panel-title">Integration Debug Logs</h3>
+                        <p class="panel-subtitle">Real-time outbound callout and Apex trigger logging info.</p>
+                        
+                        <div class="logs-console">
+                            <p class="console-line">[11:32:45] SyncForce Engine initialized...</p>
+                            <p class="console-line">[11:32:46] Loaded custom app settings for GoogleDrive</p>
+                            <p class="console-line">[11:32:50] Checked active sheets sync jobs. Count: {stats.activeSyncs}</p>
+                            <p class="console-line success-line" if:true={isGoogleConnected}>[11:34:02] Connected with Google. Active Account: {stats.connectedEmail}</p>
+                        </div>
+                    </section>
+                </template>
+                
+            </template>
+        </main>
+    </div>
+</template>

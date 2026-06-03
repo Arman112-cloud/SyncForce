@@ -1,0 +1,128 @@
+<template>
+    <div class="config-panel-split">
+
+        <!-- Dynamic Tabs -->
+        <div class="config-tabs">
+            <div class={setupTabClass} onclick={handleSelectTab} data-tab="setup">Setup</div>
+            <div class={configureTabClass} onclick={handleSelectTab} data-tab="configure">Configure</div>
+            <div class={testTabClass} onclick={handleSelectTab} data-tab="test">Test</div>
+        </div>
+
+        <!-- Scrollable content area -->
+        <div class="config-content-scroll">
+            
+            <!-- SETUP TAB -->
+            <template if:true={isSetupTab}>
+                <!-- Action dropdown -->
+                <div class="slds-m-bottom_medium">
+                    <lightning-combobox label="ACTION EVENT" placeholder="Select action..." value={workflow.action} options={actionOptions} onchange={handleActionChange} required></lightning-combobox>
+                </div>
+
+                <!-- Account details -->
+                <div class="setup-group">
+                    <div class="setup-label">Account *</div>
+                    <div class="setup-card">
+                        <div class="setup-card-left">
+                            <div class="account-avatar googledrive">{actionAccountInitials}</div>
+                            <div>
+                                <div class="account-email">{actionAccountEmail}</div>
+                                <div class="account-subtitle">Used in 1 workflow</div>
+                            </div>
+                        </div>
+                        <div>
+                            <button class="setup-card-btn" onclick={handleReconnect}>Change</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Security details -->
+                <div class="security-footer-text">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-top: 2px;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                    <span>Google Drive is a secure partner. <span><a href="#">Your credentials are encrypted and can be removed at any time.</a></span></span>
+                </div>
+            </template>
+
+            <!-- CONFIGURE TAB -->
+            <template if:true={isConfigureTab}>
+                <!-- Google Drive-specific configuration inputs -->
+                <template if:true={workflow.action}>
+                    <template if:true={isMessageMappingVisible}>
+                        <div style="padding-top: 8px;">
+                            <div class="setup-label">Folder Tag Mapping</div>
+                            <div style="font-size: 11px; color: #64748B; margin-bottom: 12px; line-height: 1.4;">
+                                Click a pill below to pin it into your folder name template. Pins resolve to real field values dynamically on runtime.
+                            </div>
+                            <div class="pill-container">
+                                <template for:each={mappingFields} for:item="f">
+                                    <button key={f.value} class="field-pill-premium" onclick={handleFieldPillClick} data-value={f.value}>
+                                        <span class="pill-icon-tiny">{f.icon}</span>
+                                        <span>{f.label}</span>
+                                    </button>
+                                </template>
+                            </div>
+
+                            <div class="slds-m-bottom_medium" style="position: relative;">
+                                <input type="text" class="custom-search-input" placeholder="Search other fields..." value={fieldSearchKey} oninput={handleFieldSearch} onfocus={toggleFieldDropdown} onblur={handleFieldBlur} style="width: 100%; padding: 8px 12px; border: 1px solid #CBD5E1; border-radius: 8px; font-size: 13px;"/>
+                                <template if:true={showFieldDropdown}>
+                                    <div class="field-dropdown" style="position: absolute; width: 100%; max-height: 200px; overflow-y: auto; background: white; border: 1px solid #E2E8F0; box-shadow: 0 4px 12px rgba(0,0,0,0.1); border-radius: 8px; z-index: 10; margin-top: 4px;">
+                                        <template for:each={filteredFields} for:item="f">
+                                            <div key={f.value} class="dropdown-item" onclick={handleFieldPillClick} data-value={f.value} style="padding: 8px 12px; cursor: pointer; display: flex; align-items: center; gap: 8px;">
+                                                <span style="font-size: 12px; color: #64748B;">{f.icon}</span>
+                                                <span style="font-size: 13px; color: #0F172A;">{f.label}</span>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </template>
+                            </div>
+
+                            <div style="font-size: 12px; font-weight: 700; color: #475569; margin-bottom: 6px;">FOLDER NAME TEMPLATE</div>
+                            <textarea class="template-area" oninput={handleMessageChange} onblur={handleCursorSave} placeholder="Write your folder name template here. Pinned tags clicked above will insert at your cursor position..." style="width: 100%; height: 120px; border: 1px solid #CBD5E1; border-radius: 8px; padding: 10px; font-size: 13px;">{workflow.message}</textarea>
+                        </div>
+                    </template>
+
+                    <template if:true={isGoogleDriveUploadFile}>
+                        <div class="slds-m-bottom_medium" style="padding-top: 8px;">
+                            <lightning-combobox label="DESTINATION FOLDER" placeholder="Select destination folder..." value={workflow.channel} options={folderOptions} onchange={handleFolderChange} required></lightning-combobox>
+                        </div>
+                        <div style="font-size: 12px; color: #64748B; margin-top: 12px; line-height: 1.4;">
+                            Choose a destination folder in Google Drive. If 'Root Folder' is selected, files will upload to the root of your Google Drive account, or fall back to the record's Google Drive Folder ID if configured.
+                        </div>
+                    </template>
+                </template>
+
+                <template if:false={workflow.action}>
+                    <div style="text-align: center; padding: 32px 16px; color: #64748B;">
+                        <lightning-icon icon-name="utility:info" size="medium" class="slds-m-bottom_small"></lightning-icon>
+                        <p style="font-weight: 500; font-size: 13px;">Please select an Action Event in the Setup tab first.</p>
+                    </div>
+                </template>
+            </template>
+
+            <!-- TEST TAB -->
+            <template if:true={isTestTab}>
+                <div style="text-align: center; padding: 24px 0;">
+                    <div style="width: 56px; height: 56px; background: #E8F5E9; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px;">
+                        <svg viewBox="0 0 87.3 78" width="24" height="24" xmlns="http://www.w3.org/2000/svg">
+                            <path fill="#0066da" d="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3L27.5 53H0c0 1.55.4 3.1 1.2 4.5z"/>
+                            <path fill="#00ac47" d="M43.65 25 29.9 1.2c-1.35.8-2.5 1.9-3.3 3.3l-25.4 44A9.06 9.06 0 0 0 0 53h27.5z"/>
+                            <path fill="#ea4335" d="M73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75L86.1 57.5c.8-1.4 1.2-2.95 1.2-4.5H59.798l5.852 11.5z"/>
+                            <path fill="#00832d" d="M43.65 25 57.4 1.2C56.05.4 54.5 0 52.9 0H34.4c-1.6 0-3.15.45-4.5 1.2z"/>
+                            <path fill="#2684fc" d="M59.8 53H27.5L13.75 76.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z"/>
+                            <path fill="#ffba00" d="m73.4 26.5-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3L43.65 25 59.8 53h27.45c0-1.55-.4-3.1-1.2-4.5z"/>
+                        </svg>
+                    </div>
+                    <h3 style="font-size: 15px; font-weight: 700; color: #0F172A; margin-bottom: 8px;">Test Google Drive Action</h3>
+                    <p style="font-size: 13px; color: #64748B; max-width: 280px; margin: 0 auto 20px; line-height: 1.4;">Execute a manual test to simulate creating a folder structure on your Google Drive account.</p>
+                    <button class="setup-card-btn" style="border-color: #00832D; color: #00832D; font-weight: 700;">Simulate Drive Folder Creation</button>
+                </div>
+            </template>
+        </div>
+
+        <!-- Panel Footer -->
+        <div class="config-footer">
+            <button class="continue-btn" onclick={handleContinue} disabled={isContinueDisabled}>
+                Continue
+            </button>
+        </div>
+    </div>
+</template>
