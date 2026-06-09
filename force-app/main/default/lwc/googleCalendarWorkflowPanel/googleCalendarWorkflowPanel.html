@@ -71,7 +71,7 @@
                     Manage Events
                 </button>
                 <button class={tabCreateClass} onclick={handleTabChange} data-tab="create">
-                    <lightning-icon icon-name="utility:add_event" size="xx-small" class="gc-tab-icon"></lightning-icon>
+                    <lightning-icon icon-name="utility:add" size="xx-small" class="gc-tab-icon"></lightning-icon>
                     Create Meeting Event
                 </button>
             </div>
@@ -89,7 +89,7 @@
                     <div class="gc-grid">
                         <div class="gc-card" onclick={handleTabChange} data-tab="manage">
                             <div class="gc-card-icon-container calendar">
-                                <lightning-icon icon-name="standard:event" size="small"></lightning-icon>
+                                <lightning-icon icon-name="utility:event" size="small"></lightning-icon>
                             </div>
                             <h2>Read Calendars</h2>
                             <p>Fetch active calendars and view all scheduled meetings directly inside Salesforce.</p>
@@ -97,7 +97,7 @@
 
                         <div class="gc-card" onclick={handleTabChange} data-tab="create">
                             <div class="gc-card-icon-container event">
-                                <lightning-icon icon-name="action:log_event" size="small"></lightning-icon>
+                                <lightning-icon icon-name="utility:add" size="small"></lightning-icon>
                             </div>
                             <h2>Create Event</h2>
                             <p>Instantly schedule Google Calendar meetings with automated reminders and descriptions.

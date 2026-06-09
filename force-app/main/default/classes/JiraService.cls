@@ -1,19 +1,68 @@
 public class JiraService {
 
+    public class JiraCredentials {
+        public String baseUrl;
+        public String authHeader;
+        public String projectKey;
+    }
+
+    public static JiraCredentials getCredentials() {
+        return getCredentials(null);
+    }
+
+    public static JiraCredentials getCredentials(Id connectionId) {
+        JiraCredentials creds = new JiraCredentials();
+        creds.baseUrl = 'https://nsiqinfotech.atlassian.net';
+        creds.projectKey = 'KAN';
+        String email = 'narendra.champavat@nsiqinfotech.in';
+        String apiToken = '';
+        
+        List<Connection__c> conns = new List<Connection__c>();
+        if (connectionId != null) {
+            conns = [
+                SELECT Instance_URL__c, Account_Email__c, Token__c 
+                FROM Connection__c 
+                WHERE Id = :connectionId AND Status__c = 'Active' 
+                LIMIT 1
+            ];
+        }
+        if (conns.isEmpty()) {
+            conns = [
+                SELECT Instance_URL__c, Account_Email__c, Token__c 
+                FROM Connection__c 
+                WHERE Type__c = 'Jira' AND Status__c = 'Active' 
+                ORDER BY CreatedDate DESC 
+                LIMIT 1
+            ];
+        }
+        if (!conns.isEmpty() && String.isNotBlank(conns[0].Token__c)) {
+            creds.baseUrl = conns[0].Instance_URL__c;
+            email = conns[0].Account_Email__c;
+            apiToken = conns[0].Token__c;
+        } else {
+            List<Jira_Config__mdt> configs = [
+                SELECT Jira_Base_URL__c, Email__c, API_Token__c, Project_Key__c
+                FROM Jira_Config__mdt 
+                LIMIT 1
+            ];
+            if (!configs.isEmpty()) {
+                creds.baseUrl = configs[0].Jira_Base_URL__c;
+                email = configs[0].Email__c;
+                apiToken = configs[0].API_Token__c;
+                creds.projectKey = configs[0].Project_Key__c;
+            }
+        }
+        
+        String rawCredentials = email + ':' + apiToken;
+        String encodedCreds = EncodingUtil.base64Encode(Blob.valueOf(rawCredentials));
+        creds.authHeader = 'Basic ' + encodedCreds;
+        return creds;
+    }
+
     @future(callout=true)
     public static void createJiraTask(String caseId) {
-
-        // 1. Load credentials from Custom Metadata
-        Jira_Config__mdt config = [
-            SELECT Jira_Base_URL__c, Email__c, API_Token__c, Project_Key__c
-            FROM Jira_Config__mdt
-            LIMIT 1
-        ];
-
-        // 2. Build Basic Auth header
-        String rawCredentials  = config.Email__c + ':' + config.API_Token__c;
-        String encodedCreds    = EncodingUtil.base64Encode(Blob.valueOf(rawCredentials));
-        String authHeader      = 'Basic ' + encodedCreds;
+        JiraCredentials creds = getCredentials();
+        String authHeader = creds.authHeader;
 
         // 3. Query the Case
         Case c = [

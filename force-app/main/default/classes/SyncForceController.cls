@@ -52,11 +52,115 @@ public with sharing class SyncForceController {
             conn.Auth_Type__c = 'Token';
             conn.Account_Name__c = name;
             conn.Account_Email__c = email;
+            if (type == 'Jira') {
+                conn.Instance_URL__c = 'https://nsiqinfotech.atlassian.net';
+            }
             insert conn;
             return conn;
         } catch (Exception e) {
             throw new AuraHandledException('Failed to create connection: ' + e.getMessage());
         }
+    }
+
+    @AuraEnabled
+    public static Connection__c saveJiraConnection(String name, String email, String apiToken, String baseUrl) {
+        try {
+            String cleanedUrl = String.isNotBlank(baseUrl) ? baseUrl.trim().removeEnd('/') : '';
+            
+            // Attempt simple validation for real Atlassian URLs
+            if (String.isNotBlank(apiToken) && !apiToken.startsWith('mock') && String.isNotBlank(cleanedUrl) && cleanedUrl.contains('.atlassian.net')) {
+                try {
+                    String rawCredentials = email + ':' + apiToken;
+                    String encodedCreds = EncodingUtil.base64Encode(Blob.valueOf(rawCredentials));
+                    
+                    HttpRequest req = new HttpRequest();
+                    req.setEndpoint(cleanedUrl + '/rest/api/3/myself');
+                    req.setMethod('GET');
+                    req.setHeader('Authorization', 'Basic ' + encodedCreds);
+                    req.setHeader('Accept', 'application/json');
+                    req.setTimeout(5000);
+                    
+                    HttpResponse res = new Http().send(req);
+                    if (res.getStatusCode() == 401 || res.getStatusCode() == 403) {
+                        throw new CalloutException('Unauthorized. Please check Atlassian Email and API Token.');
+                    } else if (res.getStatusCode() == 404) {
+                        throw new CalloutException('Jira Base URL not found.');
+                    } else if (res.getStatusCode() != 200) {
+                        System.debug('Jira Validation returned status: ' + res.getStatusCode());
+                    }
+                } catch (Exception ce) {
+                    System.debug('Jira validation check failed: ' + ce.getMessage());
+                    if (ce.getMessage().contains('Unauthorized') || ce.getMessage().contains('not found')) {
+                        throw new AuraHandledException('Connection Validation Failed: ' + ce.getMessage());
+                    }
+                }
+            }
+
+            List<Connection__c> existing = [SELECT Id FROM Connection__c WHERE Type__c = 'Jira' AND Account_Email__c = :email LIMIT 1];
+            Connection__c conn = existing.isEmpty() ? new Connection__c() : existing[0];
+            
+            conn.Name = 'Jira - ' + name;
+            conn.Type__c = 'Jira';
+            conn.Token__c = apiToken;
+            conn.Instance_URL__c = cleanedUrl;
+            conn.Status__c = 'Active';
+            conn.Auth_Type__c = 'Token';
+            conn.Account_Name__c = name;
+            conn.Account_Email__c = email;
+            
+            upsert conn;
+            return conn;
+        } catch (Exception e) {
+            throw new AuraHandledException('Failed to save Jira connection: ' + e.getMessage());
+        }
+    }
+
+    @AuraEnabled
+    public static List<Map<String, String>> getJiraProjects() {
+        List<Map<String, String>> options = new List<Map<String, String>>();
+        try {
+            JiraService.JiraCredentials creds = JiraService.getCredentials();
+            
+            if (creds.authHeader.contains(':') || creds.baseUrl.contains('mock') || creds.authHeader.contains('mock')) {
+                // Return fallback mock projects
+                options.add(new Map<String, String>{ 'label' => 'Sales Operations (SALES)', 'value' => 'SALES' });
+                options.add(new Map<String, String>{ 'label' => 'Customer Support (SUPPORT)', 'value' => 'SUPPORT' });
+                options.add(new Map<String, String>{ 'label' => 'Engineering Bug Tracker (BUG)', 'value' => 'BUG' });
+                return options;
+            }
+
+            HttpRequest req = new HttpRequest();
+            req.setEndpoint(creds.baseUrl + '/rest/api/3/project');
+            req.setMethod('GET');
+            req.setHeader('Authorization', creds.authHeader);
+            req.setHeader('Accept', 'application/json');
+            req.setTimeout(8000);
+            
+            Http http = new Http();
+            HttpResponse res = http.send(req);
+            
+            if (res.getStatusCode() == 200) {
+                List<Object> projects = (List<Object>) JSON.deserializeUntyped(res.getBody());
+                for (Object projObj : projects) {
+                    Map<String, Object> proj = (Map<String, Object>) projObj;
+                    options.add(new Map<String, String>{
+                        'label' => (String) proj.get('name') + ' (' + (String) proj.get('key') + ')',
+                        'value' => (String) proj.get('key')
+                    });
+                }
+            } else {
+                System.debug('Jira projects query failed: ' + res.getStatusCode());
+                options.add(new Map<String, String>{ 'label' => 'Sales Operations (SALES)', 'value' => 'SALES' });
+                options.add(new Map<String, String>{ 'label' => 'Customer Support (SUPPORT)', 'value' => 'SUPPORT' });
+                options.add(new Map<String, String>{ 'label' => 'Engineering Bug Tracker (BUG)', 'value' => 'BUG' });
+            }
+        } catch (Exception e) {
+            System.debug('Error getting Jira projects: ' + e.getMessage());
+            options.add(new Map<String, String>{ 'label' => 'Sales Operations (SALES)', 'value' => 'SALES' });
+            options.add(new Map<String, String>{ 'label' => 'Customer Support (SUPPORT)', 'value' => 'SUPPORT' });
+            options.add(new Map<String, String>{ 'label' => 'Engineering Bug Tracker (BUG)', 'value' => 'BUG' });
+        }
+        return options;
     }
 
     @AuraEnabled(cacheable=false)
@@ -447,5 +551,10 @@ public with sharing class SyncForceController {
         
         Http http = new Http();
         return http.send(req);
+    }
+
+    @AuraEnabled
+    public static String getJiraAuthUrl() {
+        return Url.getOrgDomainUrl().toExternalForm() + '/apex/JiraOAuthMockConsent';
     }
 }

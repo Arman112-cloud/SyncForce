@@ -76,7 +76,7 @@ export default class GoogleSheetsSyncDashboard extends LightningElement {
         { label: 'Failed Records', value: 'Failed Records', icon: 'utility:warning' },
         { label: 'Jobs & Batches', value: 'Jobs & Batches', icon: 'utility:apex' },
         { label: 'Google Connection', value: 'Google Connection', icon: 'utility:world' },
-        { label: 'Google Calendar', value: 'Google Calendar', icon: 'utility:calendar' },
+        { label: 'Google Calendar', value: 'Google Calendar', icon: 'utility:event' },
         { label: 'Settings', value: 'Settings', icon: 'utility:settings' },
         { label: 'Users & Permissions', value: 'Users & Permissions', icon: 'utility:people' },
         { label: 'Logs', value: 'Logs', icon: 'utility:outward_bound' }

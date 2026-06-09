@@ -1,0 +1,127 @@
+<template>
+    <div class="config-panel-split">
+
+        <!-- Dynamic Tabs -->
+        <div class="config-tabs">
+            <div class={setupTabClass} onclick={handleSelectTab} data-tab="setup">Setup</div>
+            <div class={configureTabClass} onclick={handleSelectTab} data-tab="configure">Configure</div>
+            <div class={testTabClass} onclick={handleSelectTab} data-tab="test">Test</div>
+        </div>
+
+        <!-- Scrollable content area -->
+        <div class="config-content-scroll">
+            
+            <!-- SETUP TAB -->
+            <template if:true={isSetupTab}>
+                <!-- Action dropdown -->
+                <div class="slds-m-bottom_medium">
+                    <lightning-combobox label="ACTION EVENT" placeholder="Select action..." value={workflow.action} options={actionOptions} onchange={handleActionChange} required></lightning-combobox>
+                </div>
+
+                <!-- Account details -->
+                <div class="setup-group">
+                    <div class="setup-label">Account *</div>
+                    <div class="setup-card">
+                        <div class="setup-card-left">
+                            <div class="account-avatar jira">{actionAccountInitials}</div>
+                            <div>
+                                <div class="account-email">{actionAccountEmail}</div>
+                                <div class="account-subtitle">Used in 1 workflow</div>
+                            </div>
+                        </div>
+                        <div>
+                            <button class="setup-card-btn" onclick={handleReconnect}>Change</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Security details -->
+                <div class="security-footer-text">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-top: 2px;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                    <span>Jira Cloud is a secure partner. <span><a href="#">Your credentials are encrypted and can be removed at any time.</a></span></span>
+                </div>
+            </template>
+
+            <!-- CONFIGURE TAB -->
+            <template if:true={isConfigureTab}>
+                <template if:true={workflow.action}>
+                    <!-- Jira Project dropdown -->
+                    <div class="slds-m-bottom_medium">
+                        <lightning-combobox label="JIRA PROJECT" placeholder="Select a Jira project..." value={workflow.channel} options={channelOptions} onchange={handleChannelChange} required></lightning-combobox>
+                    </div>
+
+                    <!-- Template mappings -->
+                    <div style="border-top: 1px solid #E2E8F0; padding-top: 16px;">
+                        <div class="setup-label">Field Mapping & Pinned Tags</div>
+                        <div style="font-size: 11px; color: #64748B; margin-bottom: 12px; line-height: 1.4;">
+                            Click a pill below to pin it into your active template field (Summary or Description).
+                        </div>
+                        <div class="pill-container">
+                            <template for:each={mappingFields} for:item="f">
+                                <button key={f.value} class="field-pill-premium" onclick={handleFieldPillClick} data-value={f.value}>
+                                    <span class="pill-icon-tiny">{f.icon}</span>
+                                    <span>{f.label}</span>
+                                </button>
+                            </template>
+                        </div>
+
+                        <!-- Search other fields -->
+                        <div class="slds-m-bottom_medium" style="position: relative;">
+                            <input type="text" class="custom-search-input" placeholder="Search other fields..." value={fieldSearchKey} oninput={handleFieldSearch} onfocus={toggleFieldDropdown} onblur={handleFieldBlur} style="width: 100%; padding: 8px 12px; border: 1px solid #CBD5E1; border-radius: 8px; font-size: 13px;"/>
+                            <template if:true={showFieldDropdown}>
+                                <div class="field-dropdown" style="position: absolute; width: 100%; max-height: 200px; overflow-y: auto; background: white; border: 1px solid #E2E8F0; box-shadow: 0 4px 12px rgba(0,0,0,0.1); border-radius: 8px; z-index: 10; margin-top: 4px;">
+                                    <template for:each={filteredFields} for:item="f">
+                                        <div key={f.value} class="dropdown-item" onclick={handleFieldPillClick} data-value={f.value} style="padding: 8px 12px; cursor: pointer; display: flex; align-items: center; gap: 8px;">
+                                            <span style="font-size: 12px; color: #64748B;">{f.icon}</span>
+                                            <span style="font-size: 13px; color: #0F172A;">{f.label}</span>
+                                        </div>
+                                    </template>
+                                </div>
+                            </template>
+                        </div>
+
+                        <!-- Summary Template -->
+                        <div class="slds-m-bottom_medium">
+                            <div style="font-size: 12px; font-weight: 700; color: #475569; margin-bottom: 6px;">JIRA ISSUE SUMMARY *</div>
+                            <input type="text" class="custom-search-input summary-template-input" value={summaryVal} oninput={handleSummaryChange} onfocus={handleSummaryFocus} onblur={handleSummaryBlur} placeholder="e.g. Case {Case.CaseNumber}: {Case.Subject}" style="width: 100%; border: 1px solid #CBD5E1; border-radius: 8px; padding: 10px; font-size: 13px;" required />
+                        </div>
+
+                        <!-- Description Template -->
+                        <div class="slds-m-bottom_medium">
+                            <div style="font-size: 12px; font-weight: 700; color: #475569; margin-bottom: 6px;">JIRA ISSUE DESCRIPTION</div>
+                            <textarea class="template-area description-template-textarea" oninput={handleDescriptionChange} onfocus={handleDescriptionFocus} onblur={handleDescriptionBlur} placeholder="Write the issue description here. Tags clicked above will insert at your cursor position..." style="width: 100%; height: 120px; border: 1px solid #CBD5E1; border-radius: 8px; padding: 10px; font-size: 13px;">{descriptionVal}</textarea>
+                        </div>
+                    </div>
+                </template>
+
+                <template if:false={workflow.action}>
+                    <div style="text-align: center; padding: 32px 16px; color: #64748B;">
+                        <lightning-icon icon-name="utility:info" size="medium" class="slds-m-bottom_small"></lightning-icon>
+                        <p style="font-weight: 500; font-size: 13px;">Please select an Action Event in the Setup tab first.</p>
+                    </div>
+                </template>
+            </template>
+
+            <!-- TEST TAB -->
+            <template if:true={isTestTab}>
+                <div style="text-align: center; padding: 24px 0;">
+                    <div style="width: 56px; height: 56px; background: #EEF2FF; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px;">
+                        <svg viewBox="0 0 24 24" width="28" height="28" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M11.571 11.513H0a5.218 5.218 0 0 0 5.232 5.215h2.13v2.057A5.215 5.215 0 0 0 12.575 24V12.518a1.005 1.005 0 0 0-1.005-1.005zm5.723-5.756H5.736a5.215 5.215 0 0 0 5.215 5.214h2.129v2.058a5.218 5.218 0 0 0 5.215 5.214V6.758a1.001 1.001 0 0 0-1.001-1.001zM23.013 0H11.455a5.215 5.215 0 0 0 5.215 5.215h2.129v2.057A5.215 5.215 0 0 0 24 12.483V1.005A1.001 1.001 0 0 0 23.013 0Z" fill="#0052CC" />
+                        </svg>
+                    </div>
+                    <h3 style="font-size: 15px; font-weight: 700; color: #0F172A; margin-bottom: 8px;">Test Jira Action</h3>
+                    <p style="font-size: 13px; color: #64748B; max-width: 280px; margin: 0 auto 20px; line-height: 1.4;">Create a test task in Jira using a mock case to verify your configuration is correct.</p>
+                    <button class="setup-card-btn" style="border-color: #6366F1; color: #6366F1; font-weight: 700;">Send Test Issue</button>
+                </div>
+            </template>
+        </div>
+
+        <!-- Panel Footer -->
+        <div class="config-footer">
+            <button class="continue-btn" onclick={handleContinue} disabled={isContinueDisabled}>
+                Continue
+            </button>
+        </div>
+    </div>
+</template>

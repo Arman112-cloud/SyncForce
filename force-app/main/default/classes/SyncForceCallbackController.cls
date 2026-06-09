@@ -5,8 +5,8 @@ public with sharing class SyncForceCallbackController {
     public String provider {get;set;}
     
     // Developer Credentials
-    private static final String SLACK_CLIENT_ID = 'YOUR_SLACK_CLIENT_ID';
-    private static final String SLACK_CLIENT_SECRET = 'YOUR_SLACK_CLIENT_SECRET';
+    private static final String SLACK_CLIENT_ID = '8689191953843.11083081351573';
+    private static final String SLACK_CLIENT_SECRET = '03932b03d25f92a37dfb53373d919555';
 
     public SyncForceCallbackController() {
         status = 'Processing';

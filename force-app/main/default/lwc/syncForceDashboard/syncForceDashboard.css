@@ -282,7 +282,9 @@
     background: white;
 }
 
-.pill-btn:hover { background: #F3F4F6; }
+.pill-btn:hover {
+    background: #F3F4F6;
+}
 
 .pill-btn.primary {
     background: var(--brand);
@@ -346,7 +348,7 @@
     border: 1px solid var(--ink-10);
     border-radius: var(--r-lg);
     padding: 20px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.02);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);
 }
 
 .stat-label {
@@ -381,12 +383,12 @@
     display: flex;
     align-items: center;
     gap: 16px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.02);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);
     transition: all 0.2s;
 }
 
 .wf-card-v2:hover {
-    box-shadow: 0 8px 24px rgba(0,0,0,0.04);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.04);
     transform: translateY(-2px);
 }
 
@@ -534,8 +536,13 @@
     border-radius: 50%;
 }
 
-.dot.active { background: #166534; }
-.dot.draft { background: #4B5563; }
+.dot.active {
+    background: #166534;
+}
+
+.dot.draft {
+    background: #4B5563;
+}
 
 .wf-runs-v2 {
     font-size: 11px;
@@ -595,7 +602,8 @@
     border-collapse: collapse;
 }
 
-.logs-table th, .logs-table td {
+.logs-table th,
+.logs-table td {
     padding: 16px 24px;
     text-align: left;
     font-size: 13px;
@@ -631,9 +639,17 @@
     border-radius: 50%;
 }
 
-.log-dot.success { background: #10B981; }
-.log-dot.failed { background: #EF4444; }
-.log-dot.pending { background: #F59E0B; }
+.log-dot.success {
+    background: #10B981;
+}
+
+.log-dot.failed {
+    background: #EF4444;
+}
+
+.log-dot.pending {
+    background: #F59E0B;
+}
 
 /* 7. Builder Stepper UI */
 .stepper-container {
@@ -699,8 +715,13 @@
     letter-spacing: 0.05em;
 }
 
-.step-item.active .step-label { color: var(--brand); }
-.step-item.completed .step-label { color: var(--green); }
+.step-item.active .step-label {
+    color: var(--brand);
+}
+
+.step-item.completed .step-label {
+    color: var(--green);
+}
 
 /* Field Mapping Redesign */
 .mapping-notice {
@@ -1028,13 +1049,40 @@
 }
 
 /* App Specific Icon Backgrounds */
-.icon-slack { background: #EEF2FF; color: #4F46E5; }
-.icon-gmail { background: #FFF1F2; color: #E11D48; }
-.icon-googledrive { background: #E8F5E9; color: #0F9D58; }
-.icon-quickbooks { background: #ECFDF5; color: #059669; }
-.icon-hubspot { background: #FFF7ED; color: #EA580C; }
-.icon-jira { background: #E8F4FD; color: #0284C7; }
-.icon-webhook { background: #F8FAFC; color: #64748B; }
+.icon-slack {
+    background: #EEF2FF;
+    color: #4F46E5;
+}
+
+.icon-gmail {
+    background: #FFF1F2;
+    color: #E11D48;
+}
+
+.icon-googledrive {
+    background: #E8F5E9;
+    color: #0F9D58;
+}
+
+.icon-quickbooks {
+    background: #ECFDF5;
+    color: #059669;
+}
+
+.icon-hubspot {
+    background: #FFF7ED;
+    color: #EA580C;
+}
+
+.icon-jira {
+    background: #E8F4FD;
+    color: #0284C7;
+}
+
+.icon-webhook {
+    background: #F8FAFC;
+    color: #64748B;
+}
 
 /* Action Buttons */
 .add-step-btn {
@@ -1069,8 +1117,15 @@
 
 /* Transitions */
 @keyframes fadeUp {
-    from { opacity: 0; transform: translateY(6px); }
-    to { opacity: 1; transform: translateY(0); }
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 .page-active {
@@ -1128,8 +1183,15 @@
     justify-content: center;
 }
 
-.auth-icon-salesforce { background: #E0F2FE; color: #0EA5E9; }
-.auth-icon-app { background: #F5F3FF; color: #7C3AED; }
+.auth-icon-salesforce {
+    background: #E0F2FE;
+    color: #0EA5E9;
+}
+
+.auth-icon-app {
+    background: #F5F3FF;
+    color: #7C3AED;
+}
 
 .auth-title-stack {
     flex: 1;
@@ -1178,7 +1240,9 @@
     font-weight: 500;
 }
 
-.scope-check { color: #10B981; }
+.scope-check {
+    color: #10B981;
+}
 
 .branded-auth-btn {
     width: 100%;
@@ -1217,7 +1281,7 @@
 .add-conn-btn {
     background: #FFFFFF;
     border: 1px solid #E2E8F0;
-    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
     font-weight: 600;
     height: 36px;
     padding: 0 16px;
@@ -1295,7 +1359,7 @@
     border-radius: 16px;
     display: flex;
     flex-direction: column;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
     transition: all 0.2s ease;
 }
 
@@ -1304,7 +1368,7 @@
 }
 
 .conn-card:hover {
-    box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05), 0 2px 4px -1px rgba(0,0,0,0.03);
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
 }
 
 .conn-card-inner {
@@ -1334,29 +1398,69 @@
     position: relative;
 }
 
-.conn-icon-container.slack { background: #EBE9FE; }
-.conn-icon-container.slack lightning-icon { --sds-c-icon-color-foreground-default: #4B5563; }
+.conn-icon-container.slack {
+    background: #EBE9FE;
+}
 
-.conn-icon-container.gmail { background: #FEE2E2; }
-.conn-icon-container.gmail lightning-icon { --sds-c-icon-color-foreground-default: #4B5563; }
+.conn-icon-container.slack lightning-icon {
+    --sds-c-icon-color-foreground-default: #4B5563;
+}
 
-.conn-icon-container.googledrive { background: #E8F5E9; }
-.conn-icon-container.googledrive lightning-icon { --sds-c-icon-color-foreground-default: #4B5563; }
+.conn-icon-container.gmail {
+    background: #FEE2E2;
+}
 
-.conn-icon-container.hubspot { background: #FEF3C7; }
-.conn-icon-container.hubspot lightning-icon { --sds-c-icon-color-foreground-default: #4B5563; }
+.conn-icon-container.gmail lightning-icon {
+    --sds-c-icon-color-foreground-default: #4B5563;
+}
 
-.conn-icon-container.jira { background: #EFF6FF; }
-.conn-icon-container.jira lightning-icon { --sds-c-icon-color-foreground-default: #4B5563; }
+.conn-icon-container.googledrive {
+    background: #E8F5E9;
+}
 
-.conn-icon-container.quickbooks { background: #F0FDF4; }
-.conn-icon-container.quickbooks lightning-icon { --sds-c-icon-color-foreground-default: #4B5563; }
+.conn-icon-container.googledrive lightning-icon {
+    --sds-c-icon-color-foreground-default: #4B5563;
+}
 
-.conn-icon-container.webhook { background: #F8FAFC; }
-.conn-icon-container.webhook lightning-icon { --sds-c-icon-color-foreground-default: #4B5563; }
+.conn-icon-container.hubspot {
+    background: #FEF3C7;
+}
 
-.conn-icon-container.default { background: #F3F4F6; }
-.conn-icon-container.default lightning-icon { --sds-c-icon-color-foreground-default: #4B5563; }
+.conn-icon-container.hubspot lightning-icon {
+    --sds-c-icon-color-foreground-default: #4B5563;
+}
+
+.conn-icon-container.jira {
+    background: #EFF6FF;
+}
+
+.conn-icon-container.jira lightning-icon {
+    --sds-c-icon-color-foreground-default: #4B5563;
+}
+
+.conn-icon-container.quickbooks {
+    background: #F0FDF4;
+}
+
+.conn-icon-container.quickbooks lightning-icon {
+    --sds-c-icon-color-foreground-default: #4B5563;
+}
+
+.conn-icon-container.webhook {
+    background: #F8FAFC;
+}
+
+.conn-icon-container.webhook lightning-icon {
+    --sds-c-icon-color-foreground-default: #4B5563;
+}
+
+.conn-icon-container.default {
+    background: #F3F4F6;
+}
+
+.conn-icon-container.default lightning-icon {
+    --sds-c-icon-color-foreground-default: #4B5563;
+}
 
 .status-dot {
     position: absolute;
@@ -1368,8 +1472,13 @@
     border: 2px solid #FFFFFF;
 }
 
-.status-dot.active { background: #10B981; }
-.status-dot.error { background: #EF4444; }
+.status-dot.active {
+    background: #10B981;
+}
+
+.status-dot.error {
+    background: #EF4444;
+}
 
 .conn-app-name {
     font-weight: 700;
@@ -1396,7 +1505,9 @@
     color: #475569;
 }
 
-.conn-menu-btn:hover { background: #F8FAFC; }
+.conn-menu-btn:hover {
+    background: #F8FAFC;
+}
 
 .conn-dropdown {
     position: absolute;
@@ -1405,7 +1516,7 @@
     background: #FFFFFF;
     border: 1px solid #E2E8F0;
     border-radius: 8px;
-    box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05);
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
     padding: 8px 0;
     min-width: 180px;
     z-index: 10;
@@ -1464,14 +1575,45 @@
     font-weight: 700;
 }
 
-.conn-account-avatar.slack { background: #581C87; color: #FFFFFF; }
-.conn-account-avatar.gmail { background: #EF4444; color: #FFFFFF; }
-.conn-account-avatar.googledrive { background: #0F9D58; color: #FFFFFF; }
-.conn-account-avatar.hubspot { background: #F97316; color: #FFFFFF; }
-.conn-account-avatar.jira { background: #3B82F6; color: #FFFFFF; }
-.conn-account-avatar.quickbooks { background: #22C55E; color: #FFFFFF; }
-.conn-account-avatar.webhook { background: #64748B; color: #FFFFFF; }
-.conn-account-avatar.default { background: #E0E7FF; color: #4338CA; }
+.conn-account-avatar.slack {
+    background: #581C87;
+    color: #FFFFFF;
+}
+
+.conn-account-avatar.gmail {
+    background: #EF4444;
+    color: #FFFFFF;
+}
+
+.conn-account-avatar.googledrive {
+    background: #0F9D58;
+    color: #FFFFFF;
+}
+
+.conn-account-avatar.hubspot {
+    background: #F97316;
+    color: #FFFFFF;
+}
+
+.conn-account-avatar.jira {
+    background: #3B82F6;
+    color: #FFFFFF;
+}
+
+.conn-account-avatar.quickbooks {
+    background: #22C55E;
+    color: #FFFFFF;
+}
+
+.conn-account-avatar.webhook {
+    background: #64748B;
+    color: #FFFFFF;
+}
+
+.conn-account-avatar.default {
+    background: #E0E7FF;
+    color: #4338CA;
+}
 
 .conn-account-details {
     flex: 1;
@@ -1489,8 +1631,13 @@
     color: #64748B;
 }
 
-.status-success { --sds-c-icon-color-foreground-default: #10B981; }
-.status-error { --sds-c-icon-color-foreground-default: #EF4444; }
+.status-success {
+    --sds-c-icon-color-foreground-default: #10B981;
+}
+
+.status-error {
+    --sds-c-icon-color-foreground-default: #EF4444;
+}
 
 .conn-badges {
     display: flex;
@@ -1631,7 +1778,7 @@
 .custom-modal-container {
     background: #FFFFFF;
     border-radius: 16px;
-    box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04);
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
     overflow: hidden;
     max-width: 450px !important;
     height: auto !important;
@@ -1976,7 +2123,7 @@
 .builder-step-card.configured {
     background: #FFFFFF;
     border: 1px solid #E2E8F0;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.02), 0 4px 10px rgba(0,0,0,0.03);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02), 0 4px 10px rgba(0, 0, 0, 0.03);
 }
 
 .builder-step-card.selected {
@@ -1991,7 +2138,7 @@
     border-radius: 10px;
     background: #FFFFFF;
     border: 1px solid #E2E8F0;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.03);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.03);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -2062,7 +2209,7 @@
     font-weight: 600;
     color: #94A3B8;
     cursor: pointer;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
     transition: all 0.2s;
 }
 
@@ -2234,7 +2381,7 @@
     align-items: center;
     justify-content: center;
     background: #FFFFFF;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
 }
 
 .setup-app-name {
@@ -2391,7 +2538,7 @@
 
 .app-search-input:focus {
     border-color: #6366F1;
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15), 0 2px 4px rgba(0,0,0,0.02);
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15), 0 2px 4px rgba(0, 0, 0, 0.02);
 }
 
 .app-tile:hover {

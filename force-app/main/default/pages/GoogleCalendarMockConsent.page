@@ -1,0 +1,486 @@
+<apex:page controller="GoogleCalendarMockConsentController" showHeader="false" sidebar="false" standardStylesheets="false">
+<html>
+<head>
+    <title>Authorize SyncForce for Google Calendar</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+    <style>
+        :root {
+            --primary: #4285F4;
+            --primary-hover: #357ae8;
+            --text-main: #1E293B;
+            --text-muted: #64748B;
+            --bg-page: #F8FAFC;
+            --bg-card: #FFFFFF;
+            --border: #E2E8F0;
+            --success: #10B981;
+            --warning: #F59E0B;
+            --danger: #EF4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: var(--bg-page);
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            background: var(--bg-card);
+            border-radius: 20px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+            width: 100%;
+            max-width: 500px;
+            padding: 40px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            border-top: 5px solid var(--primary);
+        }
+
+        .logo-section {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            margin-bottom: 28px;
+        }
+
+        .logo-wrapper {
+            width: 56px;
+            height: 56px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.03);
+        }
+
+        .logo-wrapper.salesforce {
+            background: #E0F2FE;
+        }
+
+        .logo-wrapper.google {
+            background: #E8F0FE;
+        }
+
+        .connection-arrow {
+            color: var(--text-muted);
+            font-size: 20px;
+            animation: pulse 2s infinite ease-in-out;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 0.5; }
+            50% { transform: scale(1.15); opacity: 1; }
+        }
+
+        h2 {
+            font-size: 24px;
+            font-weight: 800;
+            color: var(--text-main);
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            font-size: 14px;
+            color: var(--text-muted);
+            margin-bottom: 28px;
+            line-height: 1.6;
+        }
+
+        .tabs {
+            display: flex;
+            background: #F1F5F9;
+            border-radius: 8px;
+            padding: 4px;
+            margin-bottom: 24px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            border: none;
+            background: none;
+            padding: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-muted);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-family: inherit;
+        }
+
+        .tab-btn.active {
+            background: white;
+            color: var(--primary);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        }
+
+        .option-panel {
+            text-align: left;
+            margin-bottom: 24px;
+        }
+
+        .account-card {
+            border: 2px solid var(--primary);
+            border-radius: 12px;
+            padding: 16px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            background: #F8FAFC;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .account-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(66, 133, 244, 0.08);
+        }
+
+        .avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 16px;
+        }
+
+        .account-details {
+            flex: 1;
+        }
+
+        .account-name {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .account-email {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .check-icon {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .credentials-form {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .form-group label {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .form-input {
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            padding: 12px 14px;
+            font-size: 14px;
+            font-family: inherit;
+            color: var(--text-main);
+            outline: none;
+            transition: border-color 0.2s;
+            width: 100%;
+        }
+
+        .form-input:focus {
+            border-color: var(--primary);
+        }
+
+        .button-group {
+            display: flex;
+            gap: 12px;
+            margin-top: 32px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 14px 20px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+            font-family: inherit;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn.secondary {
+            background: #E2E8F0;
+            color: var(--text-main);
+        }
+
+        .btn.secondary:hover {
+            background: #CBD5E1;
+        }
+
+        .btn.primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn.primary:hover {
+            background: var(--primary-hover);
+        }
+
+        .alert {
+            background: #FEE2E2;
+            border-left: 4px solid var(--danger);
+            color: #B91C1C;
+            border-radius: 6px;
+            padding: 12px 16px;
+            margin-bottom: 20px;
+            font-size: 13px;
+            text-align: left;
+            display: none;
+        }
+
+        .alert.show {
+            display: block;
+        }
+
+        .loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255,255,255,0.9);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+        }
+
+        .loading-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #F1F5F9;
+            border-top: 4px solid var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 12px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            font-size: 14px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- Loading Overlay -->
+        <div class="loading-overlay" id="loadingOverlay">
+            <div class="spinner"></div>
+            <div class="loading-text">Connecting account...</div>
+        </div>
+
+        <div class="logo-section">
+            <div class="logo-wrapper salesforce">
+                <svg viewBox="0 0 273 191" width="32" height="32" fill="#0EA5E9">
+                    <path d="m113 21.3c8.78-9.14 21-14.8 34.5-14.8 18 0 33.6 10 42 24.9a58 58 0 0 1 23.7-5.05c32.4 0 58.7 26.5 58.7 59.2s-26.3 59.2-58.7 59.2c-3.96 0-7.82-0.398-11.6-1.15-7.35 13.1-21.4 22-37.4 22a42.7 42.7 0 0 1-18.8-4.32c-7.45 17.5-24.8 29.8-45 29.8-21.1 0-39-13.3-45.9-32a45.1 45.1 0 0 1-9.34 0.972c-25.1 0-45.4-20.6-45.4-45.9 0-17 9.14-31.8 22.7-39.8a52.6 52.6 0 0 1-4.35-21c0-29.2 23.7-52.8 52.9-52.8 17.1 0 32.4 8.15 42 20.8" />
+                </svg>
+            </div>
+            <div class="connection-arrow">&#8646;</div>
+            <div class="logo-wrapper google">
+                <svg viewBox="0 0 24 24" width="32" height="32" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="24" height="24" rx="4" fill="#4285F4" />
+                    <path fill="#FFFFFF" d="M19 19H5V8h14v11z" />
+                    <text x="12" y="16" text-anchor="middle" font-size="8" font-family="Arial" fill="#4285F4" font-weight="bold">31</text>
+                </svg>
+            </div>
+        </div>
+
+        <h2>SyncForce Integration</h2>
+        <p class="subtitle">Grant SyncForce secure access to your Google Calendar to schedule, update, delete, and synchronize meetings directly.</p>
+
+        <!-- Error Panel -->
+        <div class="alert" id="errorAlert"></div>
+
+        <!-- Tab Switching -->
+        <div class="tabs">
+            <button class="tab-btn active" id="tabQuick" onclick="switchTab('quick')">Quick Connect</button>
+            <button class="tab-btn" id="tabCustom" onclick="switchTab('custom')">Custom Account</button>
+        </div>
+
+        <!-- Option Panels -->
+        <div class="option-panel" id="panelQuick">
+            <div class="account-card" onclick="submitQuickAuth()">
+                <div class="avatar">GC</div>
+                <div class="account-details">
+                    <div class="account-name">Google Calendar</div>
+                    <div class="account-email">{!email}</div>
+                </div>
+                <div class="check-icon">&#10003;</div>
+            </div>
+        </div>
+
+        <div class="option-panel" id="panelCustom" style="display: none;">
+            <div class="credentials-form">
+                <div class="form-group">
+                    <label>Google Email Address</label>
+                    <input type="email" id="customEmail" class="form-input" placeholder="e.g. user@gmail.com" value="{!email}" />
+                </div>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="button-group">
+            <button class="btn secondary" onclick="window.close()">Cancel</button>
+            <button class="btn primary" id="actionBtn" onclick="handleAuthorizeClick()">Authorize</button>
+        </div>
+    </div>
+
+    <!-- Hidden Apex Form -->
+    <apex:form id="authForm">
+        <apex:inputHidden value="{!email}" id="hiddenEmail" />
+        <apex:actionFunction name="submitAuth" action="{!handleAuthorize}" reRender="resultPanel" oncomplete="handleResult();" />
+    </apex:form>
+
+    <apex:outputPanel id="resultPanel">
+        <script>
+            var authStatus = "{!JSENCODE(status)}";
+            var authError = "{!JSENCODE(errorMessage)}";
+            var finalEmail = "{!JSENCODE(email)}";
+        </script>
+    </apex:outputPanel>
+
+    <script>
+        var currentTab = 'quick';
+
+        function switchTab(tab) {
+            currentTab = tab;
+            document.getElementById('tabQuick').classList.toggle('active', tab === 'quick');
+            document.getElementById('tabCustom').classList.toggle('active', tab === 'custom');
+            document.getElementById('panelQuick').style.display = tab === 'quick' ? 'block' : 'none';
+            document.getElementById('panelCustom').style.display = tab === 'custom' ? 'block' : 'none';
+        }
+
+        function showLoading(active, text) {
+            var overlay = document.getElementById('loadingOverlay');
+            if (text) {
+                overlay.querySelector('.loading-text').textContent = text;
+            }
+            overlay.classList.toggle('active', active);
+        }
+
+        function showError(msg) {
+            var alert = document.getElementById('errorAlert');
+            if (msg) {
+                alert.textContent = msg;
+                alert.classList.add('show');
+            } else {
+                alert.classList.remove('show');
+            }
+        }
+
+        function submitQuickAuth() {
+            showLoading(true, "Connecting Google Calendar demo...");
+            showError(null);
+            document.querySelector('[id$="hiddenEmail"]').value = "{!email}";
+            submitAuth();
+        }
+
+        function handleAuthorizeClick() {
+            if (currentTab === 'quick') {
+                submitQuickAuth();
+            } else {
+                var emailInput = document.getElementById('customEmail').value.trim();
+                if (!emailInput) {
+                    showError("Please enter your Google email address.");
+                    return;
+                }
+                showLoading(true, "Connecting Google account: " + emailInput + "...");
+                showError(null);
+                document.querySelector('[id$="hiddenEmail"]').value = emailInput;
+                submitAuth();
+            }
+        }
+
+        function handleResult() {
+            showLoading(false);
+            if (authStatus === 'Success') {
+                try {
+                    if (window.opener) {
+                        window.opener.postMessage({
+                            tokenResponse: JSON.stringify({
+                                access_token: 'mock_calendar_token_' + Date.now(),
+                                refresh_token: 'mock_calendar_refresh_token',
+                                google_email: finalEmail
+                            })
+                        }, "*");
+                    }
+                } catch(e) {
+                    console.error("Error communicating with parent window:", e);
+                }
+                setTimeout(function() {
+                    window.close();
+                }, 1000);
+            } else {
+                showError(authError || "Failed to establish connection. Please verify details.");
+            }
+        }
+    </script>
+</body>
+</html>
+</apex:page>

@@ -9,7 +9,7 @@ public with sharing class SyncForceEngine {
 
     @future(callout=true)
     public static void executeWorkflow(Id workflowId, Id recordId, Id fileId) {
-        Workflow__c wf = [SELECT Id, Status__c, Condition_Logic__c, (SELECT Id, Action_Type__c, Payload_Template__c FROM Workflow_Steps__r) 
+        Workflow__c wf = [SELECT Id, Status__c, Condition_Logic__c, Connection__c, (SELECT Id, Action_Type__c, Payload_Template__c FROM Workflow_Steps__r) 
                          FROM Workflow__c WHERE Id = :workflowId LIMIT 1];
         
         if (wf.Status__c != 'Active') {
@@ -90,6 +90,14 @@ public with sharing class SyncForceEngine {
                             throw ce;
                         }
                     }
+                    logExecution(workflowId, recordId, 'Success', null);
+                } catch (Exception e) {
+                    System.debug('SyncForce Error: ' + e.getMessage() + '\n' + e.getStackTraceString());
+                    logExecution(workflowId, recordId, 'Failed', e.getMessage());
+                }
+            } else if (step.Action_Type__c == 'Jira Issue') {
+                try {
+                    createJiraIssue(step, recordId, wf.Connection__c);
                     logExecution(workflowId, recordId, 'Success', null);
                 } catch (Exception e) {
                     System.debug('SyncForce Error: ' + e.getMessage() + '\n' + e.getStackTraceString());
@@ -564,5 +572,111 @@ public with sharing class SyncForceEngine {
         if (ft == 'json') return 'application/json';
         if (ft == 'html') return 'text/html';
         return 'application/octet-stream';
+    }
+
+    private static void createJiraIssue(Workflow_Step__c step, Id recordId, Id connectionId) {
+        Map<String, Object> config = (Map<String, Object>) JSON.deserializeUntyped(step.Payload_Template__c);
+        String projectKey = (String) config.get('channel');
+        String messageTemplateStr = (String) config.get('message');
+        
+        String summaryTemplate = '';
+        String descriptionTemplate = '';
+        
+        if (String.isNotBlank(messageTemplateStr)) {
+            try {
+                Map<String, Object> msgConfig = (Map<String, Object>) JSON.deserializeUntyped(messageTemplateStr);
+                summaryTemplate = (String) msgConfig.get('summary');
+                descriptionTemplate = (String) msgConfig.get('description');
+            } catch (Exception e) {
+                // If it is not JSON (e.g. plain text), use it as summary
+                summaryTemplate = messageTemplateStr;
+            }
+        }
+        
+        String finalSummary = parseTemplate(summaryTemplate, recordId);
+        String finalDescription = parseTemplate(descriptionTemplate, recordId);
+        
+        if (String.isBlank(finalSummary)) {
+            finalSummary = 'New SyncForce Workflow Issue ' + recordId;
+        }
+        if (String.isBlank(finalDescription)) {
+            finalDescription = 'No description provided';
+        }
+        
+        JiraService.JiraCredentials creds = JiraService.getCredentials(connectionId);
+        String authHeader = creds.authHeader;
+        String baseUrl = creds.baseUrl;
+        if (String.isBlank(projectKey)) {
+            projectKey = creds.projectKey;
+        }
+        
+        // Map Salesforce Priority to Jira Priority if it's a Case
+        String jiraPriority = 'Medium';
+        String objName = recordId.getSObjectType().getDescribe().getName();
+        if (objName == 'Case') {
+            Case c = [SELECT Priority FROM Case WHERE Id = :recordId LIMIT 1];
+            Map<String, String> priorityMap = new Map<String, String>{
+                'High'   => 'High',
+                'Medium' => 'Medium',
+                'Low'    => 'Low'
+            };
+            if (c.Priority != null && priorityMap.containsKey(c.Priority)) {
+                jiraPriority = priorityMap.get(c.Priority);
+            }
+        }
+        
+        // Build JSON payload for Jira v3 issue
+        Map<String, Object> payload = new Map<String, Object>{
+            'fields' => new Map<String, Object>{
+                'project'     => new Map<String, String>{ 'key' => projectKey },
+                'summary'     => finalSummary,
+                'description' => new Map<String, Object>{
+                    'type'    => 'doc',
+                    'version' => 1,
+                    'content' => new List<Object>{
+                        new Map<String, Object>{
+                            'type'    => 'paragraph',
+                            'content' => new List<Object>{
+                                new Map<String, Object>{
+                                    'type' => 'text',
+                                    'text' => finalDescription
+                                }
+                            }
+                        }
+                    }
+                },
+                'issuetype' => new Map<String, String>{ 'name' => 'Task' },
+                'priority'  => new Map<String, String>{ 'name' => jiraPriority }
+            }
+        };
+        
+        HttpRequest req = new HttpRequest();
+        req.setEndpoint(baseUrl.removeEnd('/') + '/rest/api/3/issue');
+        req.setMethod('POST');
+        req.setHeader('Authorization', authHeader);
+        req.setHeader('Content-Type', 'application/json');
+        req.setHeader('Accept', 'application/json');
+        req.setBody(JSON.serialize(payload));
+        req.setTimeout(10000);
+        
+        HttpResponse res = new Http().send(req);
+        
+        if (res.getStatusCode() == 201) {
+            Map<String, Object> responseBody = (Map<String, Object>) JSON.deserializeUntyped(res.getBody());
+            String jiraKey  = (String) responseBody.get('key');
+            String jiraLink = baseUrl.removeEnd('/') + '/browse/' + jiraKey;
+            
+            // If it is a Case, write Jira details back to Case
+            if (objName == 'Case') {
+                update new Case(
+                    Id                  = recordId,
+                    SuppliedCompany   = jiraKey,
+                    SuppliedName  = jiraLink
+                );
+            }
+            System.debug('✅ Jira issue created: ' + jiraKey);
+        } else {
+            throw new CalloutException('Jira API Error: Status=' + res.getStatusCode() + ' Body=' + res.getBody());
+        }
     }
 }

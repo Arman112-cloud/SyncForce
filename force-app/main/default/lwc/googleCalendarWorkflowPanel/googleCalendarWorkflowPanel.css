@@ -1,4 +1,10 @@
 :host {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+
     --brand: #4285F4;
     --brand-hover: #357ae8;
     --brand-light: #E8F0FE;
@@ -22,13 +28,25 @@
 }
 
 @keyframes fadeIn {
-    from { opacity: 0; }
-    to { opacity: 1; }
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
 }
 
 @keyframes slideIn {
-    from { opacity: 0; transform: translateY(12px); }
-    to { opacity: 1; transform: translateY(0); }
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 /* Loading Overlay */
@@ -49,7 +67,7 @@
 
 /* Disconnected View */
 .gc-connect-wrapper {
-    min-height: 550px;
+    flex: 1;
     display: flex;
     justify-content: center;
     align-items: center;
@@ -112,6 +130,10 @@
 
 /* Connected View */
 .gc-wrapper {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
     padding: 24px;
 }
 
@@ -243,7 +265,8 @@
     border: 1px solid var(--border);
     border-radius: 20px;
     padding: 32px;
-    min-height: 450px;
+    flex: 1;
+    overflow-y: auto;
     box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02), 0 2px 4px -1px rgba(0, 0, 0, 0.01);
 }
 
@@ -291,28 +314,31 @@
     margin-bottom: 16px;
 }
 
-.gc-card-icon-container.calendar { background: #EFF6FF; }
-.gc-card-icon-container.calendar lightning-icon {
-    --slds-c-icon-color-foreground: #3B82F6;
-    --sds-c-icon-color-foreground: #3B82F6;
+.gc-card-icon-container lightning-icon {
+    --slds-c-icon-color-foreground: currentColor;
+    --sds-c-icon-color-foreground: currentColor;
+    --slds-c-icon-color-foreground-default: currentColor;
+    --sds-c-icon-color-foreground-default: currentColor;
 }
 
-.gc-card-icon-container.event { background: #EEF2FF; }
-.gc-card-icon-container.event lightning-icon {
-    --slds-c-icon-color-foreground: #4F46E5;
-    --sds-c-icon-color-foreground: #4F46E5;
+.gc-card-icon-container.calendar {
+    background: #EFF6FF;
+    color: #3B82F6;
 }
 
-.gc-card-icon-container.sync { background: #ECFDF5; }
-.gc-card-icon-container.sync lightning-icon {
-    --slds-c-icon-color-foreground: #10B981;
-    --sds-c-icon-color-foreground: #10B981;
+.gc-card-icon-container.event {
+    background: #EEF2FF;
+    color: #4F46E5;
 }
 
-.gc-card-icon-container.delete { background: #FEF2F2; }
-.gc-card-icon-container.delete lightning-icon {
-    --slds-c-icon-color-foreground: #EF4444;
-    --sds-c-icon-color-foreground: #EF4444;
+.gc-card-icon-container.sync {
+    background: #ECFDF5;
+    color: #10B981;
+}
+
+.gc-card-icon-container.delete {
+    background: #FEF2F2;
+    color: #EF4444;
 }
 
 .gc-card h2 {
@@ -423,7 +449,8 @@
     word-wrap: break-word;
 }
 
-.gc-event-time, .gc-event-loc {
+.gc-event-time,
+.gc-event-loc {
     font-size: 12px;
     color: var(--ink-60);
     display: flex;

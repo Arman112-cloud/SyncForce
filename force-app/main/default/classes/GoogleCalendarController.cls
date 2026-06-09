@@ -6,7 +6,7 @@ public with sharing class GoogleCalendarController {
 	public static String getGoogleAuthUrl() {
 
 		String clientId =
-			'YOUR_GOOGLE_CLIENT_ID';
+			'682457307545-6sbqt153j1nikrgng5m24r2s200l8mjj.apps.googleusercontent.com';
 
 		String redirectUri =
 			'https://orgfarm-4e3faf878c-dev-ed.develop.my.salesforce.com/apex/GoogleOAuthCallback';
@@ -64,9 +64,11 @@ public with sharing class GoogleCalendarController {
         }
         
         try {
+            Boolean tokenRefreshed = false;
             String token = conn.Access_Token__c;
             if (conn.Token_Expiry__c != null && conn.Token_Expiry__c < System.now()) {
                 token = refreshCalendarToken(conn);
+                tokenRefreshed = true;
             }
             
             HttpRequest req = new HttpRequest();
@@ -75,16 +77,31 @@ public with sharing class GoogleCalendarController {
             req.setHeader('Authorization', 'Bearer ' + token);
             
             HttpResponse res = new Http().send(req);
+            String responseBody;
+            Boolean success = false;
+            
             if (res.getStatusCode() == 200) {
-                return res.getBody();
+                responseBody = res.getBody();
+                success = true;
             } else if (res.getStatusCode() == 401) {
                 token = refreshCalendarToken(conn);
+                tokenRefreshed = true;
                 req.setHeader('Authorization', 'Bearer ' + token);
                 res = new Http().send(req);
                 if (res.getStatusCode() == 200) {
-                    return res.getBody();
+                    responseBody = res.getBody();
+                    success = true;
                 }
             }
+            
+            if (tokenRefreshed && conn.Id != null) {
+                update conn;
+            }
+            
+            if (success) {
+                return responseBody;
+            }
+            
             System.debug('Google Calendar API Error: Status=' + res.getStatusCode() + ' Body=' + res.getBody());
         } catch (Exception e) {
             System.debug('Google Calendar Callout Exception: ' + e.getMessage());
@@ -136,6 +153,7 @@ public with sharing class GoogleCalendarController {
         Google_Connection__c conn = getConnectionStatus();
         String googleEventId;
         String responseBody;
+        Boolean tokenRefreshed = false;
 
         if (conn == null || (conn.Access_Token__c != null && conn.Access_Token__c.startsWith('mock_'))) {
             googleEventId = 'mock_ev_' + Integer.valueOf(Math.random() * 100000);
@@ -145,6 +163,7 @@ public with sharing class GoogleCalendarController {
                 String token = conn.Access_Token__c;
                 if (conn.Token_Expiry__c != null && conn.Token_Expiry__c < System.now()) {
                     token = refreshCalendarToken(conn);
+                    tokenRefreshed = true;
                 }
                 
                 HttpRequest req = new HttpRequest();
@@ -171,6 +190,18 @@ public with sharing class GoogleCalendarController {
                     responseBody = res.getBody();
                     Map<String, Object> respMap = (Map<String, Object>) JSON.deserializeUntyped(responseBody);
                     googleEventId = (String) respMap.get('id');
+                } else if (res.getStatusCode() == 401) {
+                    token = refreshCalendarToken(conn);
+                    tokenRefreshed = true;
+                    req.setHeader('Authorization', 'Bearer ' + token);
+                    res = new Http().send(req);
+                    if (res.getStatusCode() == 200 || res.getStatusCode() == 201) {
+                        responseBody = res.getBody();
+                        Map<String, Object> respMap = (Map<String, Object>) JSON.deserializeUntyped(responseBody);
+                        googleEventId = (String) respMap.get('id');
+                    } else {
+                        throw new CalloutException('Failed to create calendar event: ' + res.getBody());
+                    }
                 } else {
                     throw new CalloutException('Failed to create calendar event: ' + res.getBody());
                 }
@@ -180,8 +211,12 @@ public with sharing class GoogleCalendarController {
             }
         }
 
-        // Insert standard Salesforce Event
+        // Perform all DML operations after the callout
         try {
+            if (tokenRefreshed && conn != null && conn.Id != null) {
+                update conn;
+            }
+            
             Datetime startDt = (Datetime) JSON.deserialize('"' + startDateTime + '"', Datetime.class);
             Datetime endDt = (Datetime) JSON.deserialize('"' + endDateTime + '"', Datetime.class);
             
@@ -208,8 +243,68 @@ public with sharing class GoogleCalendarController {
     
     @AuraEnabled
     public static void deleteEvent(String calendarId, String eventId) {
-        // First delete the Salesforce Event record if present
+        Google_Connection__c conn = getConnectionStatus();
+        Boolean isMock = (conn == null || (conn.Access_Token__c != null && conn.Access_Token__c.startsWith('mock_')) || (eventId != null && eventId.startsWith('mock_')));
+        Boolean tokenRefreshed = false;
+        
+        if (!isMock) {
+            try {
+                String token = conn.Access_Token__c;
+                if (conn.Token_Expiry__c != null && conn.Token_Expiry__c < System.now()) {
+                    token = refreshCalendarToken(conn);
+                    tokenRefreshed = true;
+                }
+                
+                HttpRequest req = new HttpRequest();
+                String calIdEsc = EncodingUtil.urlEncode(calendarId, 'UTF-8');
+                String evIdEsc = EncodingUtil.urlEncode(eventId, 'UTF-8');
+                req.setEndpoint('https://www.googleapis.com/calendar/v3/calendars/' + calIdEsc + '/events/' + evIdEsc);
+                req.setMethod('DELETE');
+                req.setHeader('Authorization', 'Bearer ' + token);
+                
+                HttpResponse res = new Http().send(req);
+                if (res.getStatusCode() == 401) {
+                    token = refreshCalendarToken(conn);
+                    tokenRefreshed = true;
+                    req.setHeader('Authorization', 'Bearer ' + token);
+                    res = new Http().send(req);
+                }
+                
+                // If 404, try to delete on 'primary' first
+                if (res.getStatusCode() == 404 && calendarId != 'primary') {
+                    req.setEndpoint('https://www.googleapis.com/calendar/v3/calendars/primary/events/' + evIdEsc);
+                    res = new Http().send(req);
+                }
+                
+                // If still 404, try all other user calendars
+                if (res.getStatusCode() == 404) {
+                    List<String> otherCalendars = getCalendarIdsFromList(token);
+                    for (String otherCal : otherCalendars) {
+                        if (otherCal != calendarId && otherCal != 'primary') {
+                            req.setEndpoint('https://www.googleapis.com/calendar/v3/calendars/' + EncodingUtil.urlEncode(otherCal, 'UTF-8') + '/events/' + evIdEsc);
+                            res = new Http().send(req);
+                            if (res.getStatusCode() == 200 || res.getStatusCode() == 204) {
+                                break;
+                            }
+                        }
+                    }
+                }
+                
+                if (res.getStatusCode() != 204 && res.getStatusCode() != 200 && res.getStatusCode() != 404 && res.getStatusCode() != 410) {
+                    throw new CalloutException('Failed to delete calendar event: ' + res.getBody());
+                }
+            } catch (Exception e) {
+                System.debug('Google Calendar Event Delete Exception: ' + e.getMessage());
+                throw new AuraHandledException('Error deleting event: ' + e.getMessage());
+            }
+        }
+
+        // Perform all DML operations after the callout
         try {
+            if (tokenRefreshed && conn != null && conn.Id != null) {
+                update conn;
+            }
+            
             List<Event> sfEvents = [SELECT Id FROM Event WHERE Google_Event_Id__c = :eventId];
             if (!sfEvents.isEmpty()) {
                 GoogleCalendarController.isTriggerDisabled = true;
@@ -218,34 +313,36 @@ public with sharing class GoogleCalendarController {
             }
         } catch (Exception e) {
             System.debug('Salesforce Event Delete Exception: ' + e.getMessage());
+            throw new AuraHandledException('Error deleting local event: ' + e.getMessage());
         }
-
-        Google_Connection__c conn = getConnectionStatus();
-        if (conn == null || (conn.Access_Token__c != null && conn.Access_Token__c.startsWith('mock_'))) {
-            return;
-        }
+    }
         
+    public static List<String> getCalendarIdsFromList(String token) {
+        List<String> calendarIds = new List<String>();
         try {
-            String token = conn.Access_Token__c;
-            if (conn.Token_Expiry__c != null && conn.Token_Expiry__c < System.now()) {
-                token = refreshCalendarToken(conn);
-            }
-            
             HttpRequest req = new HttpRequest();
-            String calIdEsc = EncodingUtil.urlEncode(calendarId, 'UTF-8');
-            String evIdEsc = EncodingUtil.urlEncode(eventId, 'UTF-8');
-            req.setEndpoint('https://www.googleapis.com/calendar/v3/calendars/' + calIdEsc + '/events/' + evIdEsc);
-            req.setMethod('DELETE');
+            req.setEndpoint('https://www.googleapis.com/calendar/v3/users/me/calendarList');
+            req.setMethod('GET');
             req.setHeader('Authorization', 'Bearer ' + token);
             
             HttpResponse res = new Http().send(req);
-            if (res.getStatusCode() != 204 && res.getStatusCode() != 200) {
-                throw new CalloutException('Failed to delete calendar event: ' + res.getBody());
+            if (res.getStatusCode() == 200) {
+                Map<String, Object> respMap = (Map<String, Object>) JSON.deserializeUntyped(res.getBody());
+                List<Object> items = (List<Object>) respMap.get('items');
+                if (items != null) {
+                    for (Object itemObj : items) {
+                        Map<String, Object> item = (Map<String, Object>) itemObj;
+                        String calId = (String) item.get('id');
+                        if (String.isNotBlank(calId)) {
+                            calendarIds.add(calId);
+                        }
+                    }
+                }
             }
         } catch (Exception e) {
-            System.debug('Google Calendar Event Delete Exception: ' + e.getMessage());
-            throw new AuraHandledException('Error deleting event: ' + e.getMessage());
+            System.debug('Error fetching calendar IDs: ' + e.getMessage());
         }
+        return calendarIds;
     }
     
     @AuraEnabled
@@ -265,11 +362,11 @@ public with sharing class GoogleCalendarController {
         String body =
             'code=' + EncodingUtil.urlEncode(code, 'UTF-8')
             + '&client_id=' + EncodingUtil.urlEncode(
-                'YOUR_GOOGLE_CLIENT_ID',
+                '682457307545-6sbqt153j1nikrgng5m24r2s200l8mjj.apps.googleusercontent.com',
                 'UTF-8'
             )
             + '&client_secret=' + EncodingUtil.urlEncode(
-                'YOUR_GOOGLE_CLIENT_SECRET',
+                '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',
                 'UTF-8'
             )
             + '&redirect_uri=' + EncodingUtil.urlEncode(
@@ -330,8 +427,8 @@ public with sharing class GoogleCalendarController {
         req.setMethod('POST');
         req.setHeader('Content-Type', 'application/x-www-form-urlencoded');
         
-        String body = 'client_id=' + EncodingUtil.urlEncode('YOUR_GOOGLE_CLIENT_ID', 'UTF-8') +
-                      '&client_secret=' + EncodingUtil.urlEncode('YOUR_GOOGLE_CLIENT_SECRET', 'UTF-8') +
+        String body = 'client_id=' + EncodingUtil.urlEncode('682457307545-6sbqt153j1nikrgng5m24r2s200l8mjj.apps.googleusercontent.com', 'UTF-8') +
+                      '&client_secret=' + EncodingUtil.urlEncode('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', 'UTF-8') +
                       '&refresh_token=' + EncodingUtil.urlEncode(conn.Refresh_Token__c, 'UTF-8') +
                       '&grant_type=refresh_token';
         req.setBody(body);
@@ -344,7 +441,6 @@ public with sharing class GoogleCalendarController {
             String newAccessToken = (String) responseData.get('access_token');
             conn.Access_Token__c = newAccessToken;
             conn.Token_Expiry__c = System.now().addSeconds(3599);
-            update conn;
             return newAccessToken;
         } else {
             System.debug('Google Calendar token refresh failed: Status=' + res.getStatusCode() + ' Body=' + res.getBody());

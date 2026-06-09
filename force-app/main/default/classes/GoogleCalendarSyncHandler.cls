@@ -49,6 +49,9 @@ public with sharing class GoogleCalendarSyncHandler {
     @future(callout=true)
     public static void syncEventsToGoogle(List<Id> eventIds) {
         List<Event> events = [SELECT Id, Subject, Description, Location, StartDateTime, EndDateTime, OwnerId FROM Event WHERE Id IN :eventIds];
+        List<Event> eventsToUpdate = new List<Event>();
+        Google_Connection__c connToUpdate = null;
+        
         for (Event ev : events) {
             Google_Connection__c conn = getConnectionForUser(ev.OwnerId);
             if (conn == null) continue;
@@ -61,6 +64,7 @@ public with sharing class GoogleCalendarSyncHandler {
                     String token = conn.Access_Token__c;
                     if (conn.Token_Expiry__c != null && conn.Token_Expiry__c < System.now()) {
                         token = refreshCalendarToken(conn);
+                        connToUpdate = conn;
                     }
                     
                     HttpRequest req = new HttpRequest();
@@ -86,6 +90,15 @@ public with sharing class GoogleCalendarSyncHandler {
                     if (res.getStatusCode() == 200 || res.getStatusCode() == 201) {
                         Map<String, Object> respMap = (Map<String, Object>) JSON.deserializeUntyped(res.getBody());
                         googleEventId = (String) respMap.get('id');
+                    } else if (res.getStatusCode() == 401) {
+                        token = refreshCalendarToken(conn);
+                        connToUpdate = conn;
+                        req.setHeader('Authorization', 'Bearer ' + token);
+                        res = new Http().send(req);
+                        if (res.getStatusCode() == 200 || res.getStatusCode() == 201) {
+                            Map<String, Object> respMap = (Map<String, Object>) JSON.deserializeUntyped(res.getBody());
+                            googleEventId = (String) respMap.get('id');
+                        }
                     }
                 } catch (Exception e) {
                     System.debug('Error syncing event to Google: ' + e.getMessage());
@@ -93,18 +106,26 @@ public with sharing class GoogleCalendarSyncHandler {
             }
             
             if (String.isNotBlank(googleEventId)) {
-                // Update Salesforce event with the Google Event ID
-                Event toUpdate = new Event(Id = ev.Id, Google_Event_Id__c = googleEventId);
-                GoogleCalendarController.isTriggerDisabled = true;
-                update toUpdate;
-                GoogleCalendarController.isTriggerDisabled = false;
+                eventsToUpdate.add(new Event(Id = ev.Id, Google_Event_Id__c = googleEventId));
             }
+        }
+        
+        // DML operations AFTER all callouts
+        if (connToUpdate != null) {
+            update connToUpdate;
+        }
+        if (!eventsToUpdate.isEmpty()) {
+            GoogleCalendarController.isTriggerDisabled = true;
+            update eventsToUpdate;
+            GoogleCalendarController.isTriggerDisabled = false;
         }
     }
     
     @future(callout=true)
     public static void updateEventsInGoogle(List<Id> eventIds) {
         List<Event> events = [SELECT Id, Subject, Description, Location, StartDateTime, EndDateTime, Google_Event_Id__c, OwnerId FROM Event WHERE Id IN :eventIds];
+        Google_Connection__c connToUpdate = null;
+        
         for (Event ev : events) {
             Google_Connection__c conn = getConnectionForUser(ev.OwnerId);
             if (conn == null || conn.Access_Token__c.startsWith('mock_')) continue;
@@ -113,6 +134,7 @@ public with sharing class GoogleCalendarSyncHandler {
                 String token = conn.Access_Token__c;
                 if (conn.Token_Expiry__c != null && conn.Token_Expiry__c < System.now()) {
                     token = refreshCalendarToken(conn);
+                    connToUpdate = conn;
                 }
                 
                 HttpRequest req = new HttpRequest();
@@ -135,10 +157,33 @@ public with sharing class GoogleCalendarSyncHandler {
                 
                 req.setBody(JSON.serialize(eventBody));
                 
-                new Http().send(req);
+                HttpResponse res = new Http().send(req);
+                if (res.getStatusCode() == 401) {
+                    token = refreshCalendarToken(conn);
+                    connToUpdate = conn;
+                    req.setHeader('Authorization', 'Bearer ' + token);
+                    res = new Http().send(req);
+                }
+                
+                if (res.getStatusCode() == 404) {
+                    List<String> otherCalendars = GoogleCalendarController.getCalendarIdsFromList(token);
+                    for (String otherCal : otherCalendars) {
+                        if (otherCal != 'primary') {
+                            req.setEndpoint('https://www.googleapis.com/calendar/v3/calendars/' + EncodingUtil.urlEncode(otherCal, 'UTF-8') + '/events/' + evIdEsc);
+                            res = new Http().send(req);
+                            if (res.getStatusCode() == 200 || res.getStatusCode() == 204) {
+                                break;
+                            }
+                        }
+                    }
+                }
             } catch (Exception e) {
                 System.debug('Error updating event in Google: ' + e.getMessage());
             }
+        }
+        
+        if (connToUpdate != null) {
+            update connToUpdate;
         }
     }
     
@@ -146,12 +191,14 @@ public with sharing class GoogleCalendarSyncHandler {
     public static void deleteEventsInGoogle(List<String> googleEventIds, Id ownerId) {
         Google_Connection__c conn = getConnectionForUser(ownerId);
         if (conn == null || conn.Access_Token__c.startsWith('mock_')) return;
+        Google_Connection__c connToUpdate = null;
         
         for (String googleEventId : googleEventIds) {
             try {
                 String token = conn.Access_Token__c;
                 if (conn.Token_Expiry__c != null && conn.Token_Expiry__c < System.now()) {
                     token = refreshCalendarToken(conn);
+                    connToUpdate = conn;
                 }
                 
                 HttpRequest req = new HttpRequest();
@@ -160,10 +207,33 @@ public with sharing class GoogleCalendarSyncHandler {
                 req.setMethod('DELETE');
                 req.setHeader('Authorization', 'Bearer ' + token);
                 
-                new Http().send(req);
+                HttpResponse res = new Http().send(req);
+                if (res.getStatusCode() == 401) {
+                    token = refreshCalendarToken(conn);
+                    connToUpdate = conn;
+                    req.setHeader('Authorization', 'Bearer ' + token);
+                    res = new Http().send(req);
+                }
+                
+                if (res.getStatusCode() == 404) {
+                    List<String> otherCalendars = GoogleCalendarController.getCalendarIdsFromList(token);
+                    for (String otherCal : otherCalendars) {
+                        if (otherCal != 'primary') {
+                            req.setEndpoint('https://www.googleapis.com/calendar/v3/calendars/' + EncodingUtil.urlEncode(otherCal, 'UTF-8') + '/events/' + evIdEsc);
+                            res = new Http().send(req);
+                            if (res.getStatusCode() == 200 || res.getStatusCode() == 204) {
+                                break;
+                            }
+                        }
+                    }
+                }
             } catch (Exception e) {
                 System.debug('Error deleting event in Google: ' + e.getMessage());
             }
+        }
+        
+        if (connToUpdate != null) {
+            update connToUpdate;
         }
     }
     
@@ -190,8 +260,8 @@ public with sharing class GoogleCalendarSyncHandler {
         req.setMethod('POST');
         req.setHeader('Content-Type', 'application/x-www-form-urlencoded');
         
-        String body = 'client_id=' + EncodingUtil.urlEncode('YOUR_GOOGLE_CLIENT_ID', 'UTF-8') +
-                      '&client_secret=' + EncodingUtil.urlEncode('YOUR_GOOGLE_CLIENT_SECRET', 'UTF-8') +
+        String body = 'client_id=' + EncodingUtil.urlEncode('682457307545-6sbqt153j1nikrgng5m24r2s200l8mjj.apps.googleusercontent.com', 'UTF-8') +
+                      '&client_secret=' + EncodingUtil.urlEncode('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', 'UTF-8') +
                       '&refresh_token=' + EncodingUtil.urlEncode(conn.Refresh_Token__c, 'UTF-8') +
                       '&grant_type=refresh_token';
         req.setBody(body);
@@ -204,7 +274,6 @@ public with sharing class GoogleCalendarSyncHandler {
             String newAccessToken = (String) responseData.get('access_token');
             conn.Access_Token__c = newAccessToken;
             conn.Token_Expiry__c = System.now().addSeconds(3599);
-            update conn;
             return newAccessToken;
         } else {
             return conn.Access_Token__c;
