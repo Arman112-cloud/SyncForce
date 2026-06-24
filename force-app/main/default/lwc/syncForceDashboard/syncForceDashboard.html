@@ -1496,6 +1496,13 @@
                                                     <c-google-calendar-workflow-panel>
                                                     </c-google-calendar-workflow-panel>
                                                 </template>
+                                                <template if:true={isJira}>
+                                                    <c-sync-force-jira-config workflow={workflow}
+                                                        connections={connections} object-fields={objectFields}
+                                                        onworkflowchange={handleChildWorkflowChange}
+                                                        onclose={handleCloseConfig} onreconnect={handleChildReconnect}>
+                                                    </c-sync-force-jira-config>
+                                                </template>
                                                 <template if:true={isOtherApp}>
                                                     <!-- Fallback inline for Gmail, Jira, HubSpot, QuickBooks -->
                                                     <div class="config-tabs">

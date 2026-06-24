@@ -50,6 +50,17 @@
                 <default>false</default>
                 <label>Webhook</label>
             </value>
+            <value>
+                <fullName>Google Sheets</fullName>
+                <default>false</default>
+                <isActive>false</isActive>
+                <label>Google Sheets</label>
+            </value>
+            <value>
+                <fullName>Google Calendar</fullName>
+                <default>false</default>
+                <label>Google Calendar</label>
+            </value>
         </valueSetDefinition>
     </valueSet>
 </CustomField>

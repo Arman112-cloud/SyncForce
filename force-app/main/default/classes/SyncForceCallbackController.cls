@@ -36,6 +36,10 @@ public with sharing class SyncForceCallbackController {
         if (String.isNotBlank(state)) {
             if (state.startsWith('GoogleDrive')) {
                 provider = 'Google Drive';
+            } else if (state.startsWith('GoogleCalendar')) {
+                provider = 'Google Calendar';
+            } else if (state.startsWith('Jira')) {
+                provider = 'Jira';
             }
             if (state.contains('_')) {
                 List<String> parts = state.split('_');
@@ -48,6 +52,10 @@ public with sharing class SyncForceCallbackController {
         try {
             if (provider == 'Google Drive') {
                 exchangeGoogleDrive(code, connectionId);
+            } else if (provider == 'Google Calendar') {
+                exchangeGoogleCalendar(code, connectionId);
+            } else if (provider == 'Jira') {
+                exchangeJira(code, connectionId);
             } else {
                 exchange(code, connectionId);
             }
@@ -213,6 +221,186 @@ public with sharing class SyncForceCallbackController {
         saveToken('Google Drive', accessToken, refreshToken, name, email, connectionId);
     }
 
+    private void exchangeJira(String code, String connectionId) {
+        SyncForce_App_Setting__mdt jiraSetting = SyncForce_App_Setting__mdt.getInstance('Jira');
+        if (jiraSetting == null) {
+            throw new CalloutException('Jira configuration is missing in Custom Metadata.');
+        }
+
+        String clientId     = jiraSetting.Client_ID__c;
+        String clientSecret = jiraSetting.Client_Secret__c;
+        String redirectPath = jiraSetting.Redirect_URI_Path__c != null
+                                ? jiraSetting.Redirect_URI_Path__c
+                                : '/apex/SyncForceCallback';
+        String vfPageUrl = Url.getOrgDomainUrl().toExternalForm() + redirectPath;
+
+        // Step 1: Exchange authorization code for tokens
+        HttpRequest req = new HttpRequest();
+        req.setEndpoint('https://auth.atlassian.com/oauth/token');
+        req.setMethod('POST');
+        req.setHeader('Content-Type', 'application/json');
+        req.setBody(JSON.serialize(new Map<String, String>{
+            'grant_type'    => 'authorization_code',
+            'client_id'     => clientId,
+            'client_secret' => clientSecret,
+            'code'          => code,
+            'redirect_uri'  => vfPageUrl
+        }));
+
+        Http h = new Http();
+        HttpResponse res = h.send(req);
+
+        if (res.getStatusCode() != 200) {
+            throw new CalloutException('Jira Token Exchange Error ' + res.getStatusCode() + ': ' + res.getBody());
+        }
+
+        Map<String, Object> tokenData = (Map<String, Object>) JSON.deserializeUntyped(res.getBody());
+        String accessToken  = (String) tokenData.get('access_token');
+        String refreshToken = (String) tokenData.get('refresh_token');
+
+        // Step 2: Fetch real user identity from /me
+        HttpRequest meReq = new HttpRequest();
+        meReq.setEndpoint('https://api.atlassian.com/me');
+        meReq.setMethod('GET');
+        meReq.setHeader('Authorization', 'Bearer ' + accessToken);
+        meReq.setHeader('Accept', 'application/json');
+
+        HttpResponse meRes = h.send(meReq);
+
+        String accountName  = 'Atlassian Cloud';
+        String accountEmail = 'user@atlassian.com';
+
+        if (meRes.getStatusCode() == 200) {
+            Map<String, Object> meData = (Map<String, Object>) JSON.deserializeUntyped(meRes.getBody());
+            if (meData.containsKey('displayName')) {
+                accountName = (String) meData.get('displayName');
+            }
+            if (meData.containsKey('email')) {
+                accountEmail = (String) meData.get('email');
+            }
+        }
+
+        // Step 3: Fetch Atlassian cloudId from accessible-resources (required for Jira REST API)
+        HttpRequest sitesReq = new HttpRequest();
+        sitesReq.setEndpoint('https://api.atlassian.com/oauth/token/accessible-resources');
+        sitesReq.setMethod('GET');
+        sitesReq.setHeader('Authorization', 'Bearer ' + accessToken);
+        sitesReq.setHeader('Accept', 'application/json');
+
+        HttpResponse sitesRes = h.send(sitesReq);
+        String cloudId  = '';
+        String cloudUrl = '';
+
+        if (sitesRes.getStatusCode() == 200) {
+            List<Object> sites = (List<Object>) JSON.deserializeUntyped(sitesRes.getBody());
+            if (!sites.isEmpty()) {
+                Map<String, Object> site = (Map<String, Object>) sites[0];
+                cloudId  = (String) site.get('id');
+                cloudUrl = (String) site.get('url');
+            }
+        }
+
+        saveToken('Jira', accessToken, refreshToken, accountName, accountEmail, connectionId);
+
+        // Store cloudId in Instance_URL__c for later Jira API calls
+        if (String.isNotBlank(cloudId)) {
+            Connection__c conn = [SELECT Id, Instance_URL__c FROM Connection__c
+                                  WHERE Type__c = 'Jira' AND Status__c = 'Active'
+                                  ORDER BY LastModifiedDate DESC LIMIT 1];
+            conn.Instance_URL__c = cloudId;
+            update conn;
+        }
+    }
+
+    private void exchangeGoogleCalendar(String code, String connectionId) {
+        SyncForce_App_Setting__mdt calSetting = SyncForce_App_Setting__mdt.getInstance('GoogleCalendar');
+        if (calSetting == null) {
+            calSetting = SyncForce_App_Setting__mdt.getInstance('GoogleDrive');
+        }
+        if (calSetting == null) {
+            throw new CalloutException('Google Calendar configuration is missing in Custom Metadata.');
+        }
+
+        String clientId = calSetting.Client_ID__c;
+        String clientSecret = calSetting.Client_Secret__c;
+        String redirectPath = calSetting.Redirect_URI_Path__c != null ? calSetting.Redirect_URI_Path__c : '/apex/SyncForceCallback';
+        String vfPageUrl = Url.getOrgDomainUrl().toExternalForm() + redirectPath;
+
+        // Exchange authorization code for tokens
+        HttpRequest req = new HttpRequest();
+        req.setEndpoint('https://oauth2.googleapis.com/token');
+        req.setMethod('POST');
+        req.setHeader('Content-Type', 'application/x-www-form-urlencoded');
+
+        String body = 'code=' + EncodingUtil.urlEncode(code, 'UTF-8') +
+                      '&client_id=' + EncodingUtil.urlEncode(clientId, 'UTF-8') +
+                      '&client_secret=' + EncodingUtil.urlEncode(clientSecret, 'UTF-8') +
+                      '&redirect_uri=' + EncodingUtil.urlEncode(vfPageUrl, 'UTF-8') +
+                      '&grant_type=authorization_code';
+        req.setBody(body);
+
+        Http h = new Http();
+        HttpResponse res = h.send(req);
+
+        if (res.getStatusCode() != 200) {
+            throw new CalloutException('Google Calendar Token Exchange Error ' + res.getStatusCode() + ': ' + res.getBody());
+        }
+
+        Map<String, Object> responseData = (Map<String, Object>) JSON.deserializeUntyped(res.getBody());
+        String accessToken = (String) responseData.get('access_token');
+        String refreshToken = (String) responseData.get('refresh_token');
+
+        // Fetch user identity from Google UserInfo endpoint
+        HttpRequest userReq = new HttpRequest();
+        userReq.setEndpoint('https://www.googleapis.com/oauth2/v2/userinfo');
+        userReq.setMethod('GET');
+        userReq.setHeader('Authorization', 'Bearer ' + accessToken);
+
+        HttpResponse userRes = h.send(userReq);
+        String name = 'Google User';
+        String email = 'user@google.com';
+        if (userRes.getStatusCode() == 200) {
+            Map<String, Object> userMap = (Map<String, Object>) JSON.deserializeUntyped(userRes.getBody());
+            if (userMap.containsKey('name')) {
+                name = (String) userMap.get('name');
+            }
+            if (userMap.containsKey('email')) {
+                email = (String) userMap.get('email');
+            }
+        }
+
+        // Save as Google_Connection__c (same object GoogleCalendarController uses)
+        Google_Connection__c conn;
+        if (String.isNotBlank(connectionId)) {
+            try {
+                conn = [SELECT Id FROM Google_Connection__c WHERE Id = :connectionId LIMIT 1];
+            } catch (Exception e) {
+                conn = new Google_Connection__c();
+            }
+        } else {
+            // Check for existing connection and update it
+            List<Google_Connection__c> existing = [SELECT Id FROM Google_Connection__c 
+                                                    WHERE OwnerId = :UserInfo.getUserId() 
+                                                    ORDER BY LastModifiedDate DESC LIMIT 1];
+            if (!existing.isEmpty()) {
+                conn = existing[0];
+            } else {
+                conn = new Google_Connection__c();
+            }
+        }
+
+        conn.Name = name;
+        conn.Status__c = 'Connected';
+        conn.Access_Token__c = accessToken;
+        conn.Refresh_Token__c = String.isNotBlank(refreshToken) ? refreshToken : '';
+        conn.Google_Email__c = email;
+        conn.User__c = UserInfo.getUserId();
+        conn.Token_Expiry__c = System.now().addSeconds(3599);
+        upsert conn;
+
+        // Also save a generic Connection__c record so the SyncForce Dashboard UI detects the success
+        saveToken('Google Calendar', accessToken, refreshToken, name, email, connectionId);
+    }
     private void saveToken(String type, String token, String userToken, String accountName, String accountEmail, String connectionId) {
         Connection__c conn;
         if (String.isNotBlank(connectionId)) {

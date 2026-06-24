@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Action_Type__c</fullName>
+    <label>Action Type</label>
+    <required>true</required>
+    <trackHistory>false</trackHistory>
+    <trackTrending>false</trackTrending>
+    <type>Picklist</type>
+    <valueSet>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>HTTP Callout</fullName>
+                <default>false</default>
+                <label>HTTP Callout</label>
+            </value>
+            <value>
+                <fullName>Slack Message</fullName>
+                <default>false</default>
+                <label>Slack Message</label>
+            </value>
+            <value>
+                <fullName>Slack DM</fullName>
+                <default>false</default>
+                <label>Slack DM</label>
+            </value>
+            <value>
+                <fullName>Gmail Email</fullName>
+                <default>false</default>
+                <label>Gmail Email</label>
+            </value>
+            <value>
+                <fullName>QB Customer</fullName>
+                <default>false</default>
+                <label>QB Customer</label>
+            </value>
+            <value>
+                <fullName>HubSpot Contact</fullName>
+                <default>false</default>
+                <label>HubSpot Contact</label>
+            </value>
+            <value>
+                <fullName>Jira Issue</fullName>
+                <default>false</default>
+                <label>Jira Issue</label>
+            </value>
+            <value>
+                <fullName>Default Action</fullName>
+                <default>false</default>
+                <label>Default Action</label>
+            </value>
+            <value>
+                <fullName>Google Drive Create Folder</fullName>
+                <default>false</default>
+                <label>Google Drive Create Folder</label>
+            </value>
+            <value>
+                <fullName>Google Drive Upload File</fullName>
+                <default>false</default>
+                <label>Google Drive Upload File</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

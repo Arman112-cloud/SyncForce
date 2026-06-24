@@ -15,10 +15,11 @@ import getSlackScopes from '@salesforce/apex/SyncForceController.getSlackScopes'
 import getAppScopes from '@salesforce/apex/SyncForceController.getAppScopes';
 import getAllObjects from '@salesforce/apex/SyncForceController.getAllObjects';
 import createMockConnection from '@salesforce/apex/SyncForceController.createMockConnection';
-import getGoogleAuthUrl from '@salesforce/apex/GoogleCalendarController.getGoogleAuthUrl';
 import getGoogleCalendarConnectionStatus from '@salesforce/apex/GoogleCalendarController.getConnectionStatus';
 import disconnectCalendar from '@salesforce/apex/GoogleCalendarController.disconnectCalendar';
 import saveGoogleCalendarConnection from '@salesforce/apex/GoogleCalendarController.saveConnection';
+import getGoogleCalendarAuthUrl from '@salesforce/apex/SyncForceController.getGoogleCalendarAuthUrl';
+import getJiraAuthUrl from '@salesforce/apex/SyncForceController.getJiraAuthUrl';
 
 export default class SyncForceDashboard extends LightningElement {
     @track currentPage = 'builder';
@@ -48,6 +49,7 @@ export default class SyncForceDashboard extends LightningElement {
     isPanning = false;
     startX = 0;
     startY = 0;
+    vfSessionReady = false; // Tracks whether the VF domain session iframe has loaded
 
     
     // Connections Page State
@@ -112,7 +114,7 @@ export default class SyncForceDashboard extends LightningElement {
     get isWebhook() { return this.selectedApp === 'Webhook'; }
     get isGoogleCalendar() { return this.selectedApp === 'Google Calendar'; }
     get isSlackOrGmail() { return this.isSlack || this.isGmail; }
-    get isSlackOrGoogleDrive() { return this.isSlack || this.isGoogleDrive || this.isGoogleCalendar; }
+    get isSlackOrGoogleDrive() { return this.isSlack || this.isGoogleDrive || this.isGoogleCalendar || this.isJira; }
     get configHeaderIconClass() {
         const app = this.selectedApp || 'Slack';
         let cls = 'config-header-icon ';
@@ -134,14 +136,14 @@ export default class SyncForceDashboard extends LightningElement {
         return this.isActionStepSelected && this.isGoogleDrive;
     }
 
-    /** True when the action app is neither Slack nor Google Drive (e.g. Gmail, Jira, HubSpot, QuickBooks).
+    /** True when the action app is neither Slack nor Google Drive nor Jira (e.g. Gmail, HubSpot, QuickBooks).
      *  Used in template to avoid nested if:false conditions which cause LWC HTML parse errors. */
     get isOtherApp() {
-        return this.isActionStepSelected && !this.isSlack && !this.isGoogleDrive && !this.isGoogleCalendar;
+        return this.isActionStepSelected && !this.isSlack && !this.isGoogleDrive && !this.isGoogleCalendar && !this.isJira;
     }
 
     get isInlineConfigVisible() {
-        return this.isTriggerStepSelected || (this.isActionStepSelected && !this.isSlack && !this.isGoogleDrive && !this.isGoogleCalendar);
+        return this.isTriggerStepSelected || (this.isActionStepSelected && !this.isSlack && !this.isGoogleDrive && !this.isGoogleCalendar && !this.isJira);
     }
 
     get isMessageMappingVisible() {
@@ -469,6 +471,8 @@ export default class SyncForceDashboard extends LightningElement {
             this.handleGoogleDriveConnect();
         } else if (this.selectedConn.Type__c === 'Google Calendar') {
             this.handleGoogleCalendarConnect();
+        } else if (this.selectedConn.Type__c === 'Jira') {
+            this.handleJiraConnect();
         } else {
             this.addMockConnectionInline(this.selectedConn.Type__c);
         }
@@ -494,6 +498,8 @@ export default class SyncForceDashboard extends LightningElement {
             this.handleSlackConnect();
         } else if (appType === 'Google Drive') {
             this.handleGoogleDriveConnect();
+        } else if (appType === 'Jira') {
+            this.handleJiraConnect();
         } else {
             this.addMockConnectionInline(appType);
         }
@@ -891,12 +897,18 @@ export default class SyncForceDashboard extends LightningElement {
         this.workflow = { ...this.workflow, ...event.detail };
     }
 
+    handleChildWorkflowChange(event) {
+        this.workflow = { ...this.workflow, ...event.detail };
+    }
+
     handleChildReconnect(event) {
         const type = event.detail.type;
         if (type === 'Slack') {
             this.handleSlackConnect();
         } else if (type === 'Google Drive') {
             this.handleGoogleDriveConnect();
+        } else if (type === 'Jira') {
+            this.handleJiraConnect();
         } else {
             this.addMockConnectionInline(type);
         }
@@ -962,6 +974,8 @@ export default class SyncForceDashboard extends LightningElement {
                 this.handleSlackConnect();
             } else if (platform === 'Google Drive') {
                 this.handleGoogleDriveConnect();
+            } else if (platform === 'Jira') {
+                this.handleJiraConnect();
             } else {
                 this.addMockConnectionInline(platform);
             }
@@ -1453,28 +1467,62 @@ export default class SyncForceDashboard extends LightningElement {
             this.handleGoogleDriveConnect();
         } else if (this.selectedApp === 'Google Calendar') {
             this.handleGoogleCalendarConnect();
+        } else if (this.selectedApp === 'Jira') {
+            this.handleJiraConnect();
         } else {
             this.handleMockConnect();
         }
     }
 
+    async handleJiraConnect() {
+        try {
+            const authWindow = window.open('', 'SyncForceAuth', 'width=1024,height=800,resizable=yes,scrollbars=yes');
+            if (this.isSwitchModalOpen) { this.closeModals(); }
+
+            const connectionId = this.isSwitchModalOpen && this.selectedConn ? this.selectedConn.Id : null;
+            const rawUrl = await getJiraAuthUrl({ connectionId: connectionId });
+            const b64Url = btoa(rawUrl);
+            const url = '/apex/SyncForceOAuthBridge?b64=' + b64Url;
+            authWindow.location.href = url;
+            const checkWindow = setInterval(async () => {
+                if (authWindow && authWindow.closed) {
+                    clearInterval(checkWindow);
+                    await this.fetchData();
+                    const activeConn = this.connections.find(c => c.Type__c === 'Jira' && c.Status__c === 'Active');
+                    if (activeConn && !this.isAuthSuccess) {
+                        this.isAuthSuccess = true;
+                        this.dispatchEvent(new ShowToastEvent({ title: 'Success', message: 'Jira connected successfully!', variant: 'success' }));
+                        setTimeout(() => { this.nextStep(); }, 1000);
+                    }
+                }
+            }, 1000);
+        } catch (error) {
+            this.dispatchEvent(new ShowToastEvent({ title: 'Error', message: 'Jira Auth failed', variant: 'error' }));
+        }
+    }
+
     async handleGoogleCalendarConnect() {
         try {
-            const url = await getGoogleAuthUrl();
+            const authWindow = window.open('', 'SyncForceAuth', 'width=1024,height=800,resizable=yes,scrollbars=yes');
             if (this.isSwitchModalOpen) {
                 this.closeModals();
             }
 
-            const authWindow = window.open(url, 'SyncForceAuth', 'width=1024,height=800,resizable=yes,scrollbars=yes');
+            const connectionId = this.isSwitchModalOpen && this.selectedConn ? this.selectedConn.Id : null;
+            const rawUrl = await getGoogleCalendarAuthUrl({ connectionId: connectionId });
+            const b64Url = btoa(rawUrl);
+            const url = '/apex/SyncForceOAuthBridge?b64=' + b64Url;
+            authWindow.location.href = url;
             
             const checkWindow = setInterval(async () => {
                 if (authWindow && authWindow.closed) {
                     clearInterval(checkWindow);
-                    const status = await getGoogleCalendarConnectionStatus();
-                    if (status && status.Status__c === 'Connected') {
+                    await this.fetchData();
+                    // Check both connection sources
+                    const activeConn = this.connections.find(c => c.Type__c === 'Google Calendar' && c.Status__c === 'Active');
+                    if (activeConn && !this.isAuthSuccess) {
                         this.isAuthSuccess = true;
                         this.dispatchEvent(new ShowToastEvent({ title: 'Success', message: 'Google Calendar connected successfully!', variant: 'success' }));
-                        await this.fetchData();
                         setTimeout(() => { this.nextStep(); }, 1000);
                     }
                 }
@@ -1486,14 +1534,16 @@ export default class SyncForceDashboard extends LightningElement {
 
     async handleGoogleDriveConnect() {
         try {
-            const connectionId = this.isSwitchModalOpen && this.selectedConn ? this.selectedConn.Id : null;
-            const url = await getGoogleDriveAuthUrl({ connectionId: connectionId });
-            
+            const authWindow = window.open('', 'SyncForceAuth', 'width=1024,height=800,resizable=yes,scrollbars=yes');
             if (this.isSwitchModalOpen) {
                 this.closeModals();
             }
 
-            const authWindow = window.open(url, 'SyncForceAuth', 'width=1024,height=800,resizable=yes,scrollbars=yes');
+            const connectionId = this.isSwitchModalOpen && this.selectedConn ? this.selectedConn.Id : null;
+            const rawUrl = await getGoogleDriveAuthUrl({ connectionId: connectionId });
+            const b64Url = btoa(rawUrl);
+            const url = '/apex/SyncForceOAuthBridge?b64=' + b64Url;
+            authWindow.location.href = url;
             
             const checkWindow = setInterval(async () => {
                 if (authWindow && authWindow.closed) {
@@ -1521,6 +1571,8 @@ export default class SyncForceDashboard extends LightningElement {
                 this.handleGoogleDriveConnect();
             } else if (this.selectedConn.Type__c === 'Google Calendar') {
                 this.handleGoogleCalendarConnect();
+            } else if (this.selectedConn.Type__c === 'Jira') {
+                this.handleJiraConnect();
             } else {
                 this.addMockConnectionInline(this.selectedConn.Type__c);
                 this.closeModals();
@@ -1530,16 +1582,17 @@ export default class SyncForceDashboard extends LightningElement {
 
     async handleSlackConnect() {
         try {
-            // Determine if this is a Switch Account flow or Add Connection flow
-            const connectionId = this.isSwitchModalOpen && this.selectedConn ? this.selectedConn.Id : null;
-            const url = await getSlackAuthUrl({ connectionId: connectionId });
-            
-            // Close switch modal early
+            const authWindow = window.open('', 'SyncForceAuth', 'width=1024,height=800,resizable=yes,scrollbars=yes');
             if (this.isSwitchModalOpen) {
                 this.closeModals();
             }
 
-            const authWindow = window.open(url, 'SyncForceAuth', 'width=1024,height=800,resizable=yes,scrollbars=yes');
+            // Determine if this is a Switch Account flow or Add Connection flow
+            const connectionId = this.isSwitchModalOpen && this.selectedConn ? this.selectedConn.Id : null;
+            const rawUrl = await getSlackAuthUrl({ connectionId: connectionId });
+            const b64Url = btoa(rawUrl);
+            const url = '/apex/SyncForceOAuthBridge?b64=' + b64Url;
+            authWindow.location.href = url;
             
             // Fallback polling: If COOP headers block window.opener, postMessage will fail.
             // This interval checks if the popup was closed, then verifies the connection status.
@@ -1676,12 +1729,13 @@ export default class SyncForceDashboard extends LightningElement {
             const provider = event.data.provider || 'Slack';
             this.isAuthSuccess = true;
             this.dispatchEvent(new ShowToastEvent({ title: 'Success', message: `${provider} connected successfully!`, variant: 'success' }));
-            this.fetchData();
+            await this.fetchData();
             // Auto advance to Step 3
             setTimeout(() => {
                 this.nextStep();
             }, 1000);
         } else if (event.data && event.data.tokenResponse) {
+            // Legacy Google Calendar flow via GoogleOAuthCallback page
             try {
                 const tokenData = JSON.parse(event.data.tokenResponse);
                 await saveGoogleCalendarConnection({

@@ -1,0 +1,18 @@
+<apex:page controller="SyncForceOAuthBridgeController">
+    <!-- 
+        This page acts as a bridge. 
+        It is loaded via frontdoor.jsp to establish a Visualforce domain session,
+        and then immediately redirects to the OAuth provider URL using JavaScript
+        to ensure no query parameters (like the OAuth state) are stripped by Apex.
+    -->
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const b64 = urlParams.get('b64');
+        if (b64) {
+            window.location.href = atob(b64);
+        } else {
+            document.write('<p>Error: Missing authorization URL parameter.</p>');
+        }
+    </script>
+    <p>Redirecting to authorization page...</p>
+</apex:page>

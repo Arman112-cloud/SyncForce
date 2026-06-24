@@ -1,6 +1,9 @@
 public with sharing class SyncForceEngine {
     
     public static Map<Id, Connection__c> connectionsToUpdate = new Map<Id, Connection__c>();
+    public static Map<Id, SObject> recordsToUpdateMap = new Map<Id, SObject>();
+    public static List<Execution_Log__c> logsToInsert = new List<Execution_Log__c>();
+    public static List<Jira_Issue__c> jiraIssuesToInsert = new List<Jira_Issue__c>();
 
     @future(callout=true)
     public static void executeWorkflow(Id workflowId, Id recordId) {
@@ -105,7 +108,7 @@ public with sharing class SyncForceEngine {
                 }
             }
         }
-        updateRefreshedConnections();
+        commitDeferredDml();
     }
 
     private static Boolean evaluateCondition(String conditionJson, Id recordId) {
@@ -190,7 +193,7 @@ public with sharing class SyncForceEngine {
         if (String.isNotBlank(errorMsg)) {
             log.Error_Message__c = errorMsg.left(255);
         }
-        insert log;
+        logsToInsert.add(log);
     }
 
     private static void sendSlackMessage(Workflow_Step__c step, Id recordId, String token) {
@@ -216,7 +219,7 @@ public with sharing class SyncForceEngine {
         new Http().send(req);
     }
 
-    private static String parseTemplate(String template, Id recordId) {
+    public static String parseTemplate(String template, Id recordId) {
         if (String.isBlank(template)) return '';
 
         String objName = recordId.getSObjectType().getDescribe().getName();
@@ -422,6 +425,22 @@ public with sharing class SyncForceEngine {
         }
     }
 
+    public static void commitDeferredDml() {
+        if (!recordsToUpdateMap.isEmpty()) {
+            update recordsToUpdateMap.values();
+            recordsToUpdateMap.clear();
+        }
+        if (!jiraIssuesToInsert.isEmpty()) {
+            insert jiraIssuesToInsert;
+            jiraIssuesToInsert.clear();
+        }
+        if (!logsToInsert.isEmpty()) {
+            insert logsToInsert;
+            logsToInsert.clear();
+        }
+        updateRefreshedConnections();
+    }
+
     private static void createGoogleDriveFolder(Workflow_Step__c step, Id recordId, String token) {
         Map<String, Object> config = (Map<String, Object>) JSON.deserializeUntyped(step.Payload_Template__c);
         String templateName = (String) config.get('message'); // folder name template
@@ -462,7 +481,7 @@ public with sharing class SyncForceEngine {
         // Dynamically check if the object has Google_Drive_Folder_Id__c custom field
         if (sObj.getSObjectType().getDescribe().fields.getMap().containsKey('Google_Drive_Folder_Id__c')) {
             sObj.put('Google_Drive_Folder_Id__c', folderId);
-            update sObj;
+            recordsToUpdateMap.put(recordId, sObj);
         } else {
             System.debug('SyncForce: SObject ' + sObjName + ' does not contain Google_Drive_Folder_Id__c custom field.');
         }
@@ -661,6 +680,17 @@ public with sharing class SyncForceEngine {
         
         HttpResponse res = new Http().send(req);
         
+        if (res.getStatusCode() == 401 && connectionId != null) {
+            try {
+                System.debug('SyncForce: Jira access token expired. Refreshing token...');
+                String newAccessToken = JiraService.refreshJiraToken(connectionId);
+                req.setHeader('Authorization', 'Bearer ' + newAccessToken);
+                res = new Http().send(req);
+            } catch (Exception e) {
+                System.debug('SyncForce: Jira token refresh or retry failed: ' + e.getMessage());
+            }
+        }
+        
         if (res.getStatusCode() == 201) {
             Map<String, Object> responseBody = (Map<String, Object>) JSON.deserializeUntyped(res.getBody());
             String jiraKey  = (String) responseBody.get('key');
@@ -668,12 +698,26 @@ public with sharing class SyncForceEngine {
             
             // If it is a Case, write Jira details back to Case
             if (objName == 'Case') {
-                update new Case(
+                recordsToUpdateMap.put(recordId, new Case(
                     Id                  = recordId,
                     SuppliedCompany   = jiraKey,
                     SuppliedName  = jiraLink
-                );
+                ));
             }
+            
+            // Save mapping in separate database (Jira_Issue__c)
+            jiraIssuesToInsert.add(new Jira_Issue__c(
+                Jira_Issue_Key__c = jiraKey,
+                Summary__c        = finalSummary.length() > 255 ? finalSummary.substring(0, 255) : finalSummary,
+                Description__c    = finalDescription,
+                Status__c         = 'To Do',
+                Priority__c       = jiraPriority,
+                Issue_Type__c     = 'Task',
+                Project_Key__c    = projectKey,
+                Jira_URL__c       = jiraLink,
+                SF_Record_Id__c   = recordId,
+                Connection_Id__c  = connectionId
+            ));
             System.debug('✅ Jira issue created: ' + jiraKey);
         } else {
             throw new CalloutException('Jira API Error: Status=' + res.getStatusCode() + ' Body=' + res.getBody());

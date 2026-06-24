@@ -244,6 +244,68 @@ public with sharing class SyncForceController {
                '&state=' + state;
     }
 
+    @AuraEnabled
+    public static String getGoogleCalendarAuthUrl(String connectionId) {
+        SyncForce_App_Setting__mdt calSetting = SyncForce_App_Setting__mdt.getInstance('GoogleCalendar');
+        if (calSetting == null) {
+            // Fallback to GoogleDrive settings if GoogleCalendar not yet deployed
+            calSetting = SyncForce_App_Setting__mdt.getInstance('GoogleDrive');
+        }
+        if (calSetting == null) {
+            throw new AuraHandledException('Google Calendar authentication configuration is missing in Custom Metadata.');
+        }
+        
+        String clientId = calSetting.Client_ID__c;
+        String scope = calSetting.Scopes__c != null ? calSetting.Scopes__c : 'https://www.googleapis.com/auth/calendar';
+        String authUrl = calSetting.Auth_URL__c != null ? calSetting.Auth_URL__c : 'https://accounts.google.com/o/oauth2/v2/auth';
+        String redirectPath = calSetting.Redirect_URI_Path__c != null ? calSetting.Redirect_URI_Path__c : '/apex/SyncForceCallback';
+        
+        String vfPageUrl = Url.getOrgDomainUrl().toExternalForm() + redirectPath;
+        
+        String state = 'GoogleCalendar';
+        if (String.isNotBlank(connectionId)) {
+            state += '_' + connectionId;
+        }
+        
+        return authUrl +
+               '?client_id=' + clientId +
+               '&scope=' + EncodingUtil.urlEncode(scope, 'UTF-8') +
+               '&redirect_uri=' + EncodingUtil.urlEncode(vfPageUrl, 'UTF-8') +
+               '&access_type=offline' +
+               '&prompt=select_account%20consent' +
+               '&response_type=code' +
+               '&state=' + state;
+    }
+
+    @AuraEnabled
+    public static String getJiraAuthUrl(String connectionId) {
+        SyncForce_App_Setting__mdt jiraSetting = SyncForce_App_Setting__mdt.getInstance('Jira');
+        if (jiraSetting == null) {
+            throw new AuraHandledException('Jira authentication configuration is missing in Custom Metadata.');
+        }
+
+        String clientId     = jiraSetting.Client_ID__c;
+        String scope        = jiraSetting.Scopes__c;
+        String redirectPath = jiraSetting.Redirect_URI_Path__c != null
+                                ? jiraSetting.Redirect_URI_Path__c
+                                : '/apex/SyncForceCallback';
+        String vfPageUrl    = Url.getOrgDomainUrl().toExternalForm() + redirectPath;
+
+        String state = 'Jira';
+        if (String.isNotBlank(connectionId)) {
+            state += '_' + connectionId;
+        }
+
+        return 'https://auth.atlassian.com/authorize'
+            + '?audience=api.atlassian.com'
+            + '&client_id=' + clientId
+            + '&scope=' + EncodingUtil.urlEncode(scope, 'UTF-8').replace('+', '%20')
+            + '&redirect_uri=' + EncodingUtil.urlEncode(vfPageUrl, 'UTF-8')
+            + '&state=' + state
+            + '&response_type=code'
+            + '&prompt=login';
+    }
+
     @AuraEnabled(cacheable=true)
     public static String getSlackScopes() {
         SyncForce_App_Setting__mdt slackSetting = SyncForce_App_Setting__mdt.getInstance('Slack');
@@ -551,10 +613,5 @@ public with sharing class SyncForceController {
         
         Http http = new Http();
         return http.send(req);
-    }
-
-    @AuraEnabled
-    public static String getJiraAuthUrl() {
-        return Url.getOrgDomainUrl().toExternalForm() + '/apex/JiraOAuthMockConsent';
     }
 }

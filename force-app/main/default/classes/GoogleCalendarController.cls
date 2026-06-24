@@ -5,11 +5,15 @@ public with sharing class GoogleCalendarController {
 	@AuraEnabled
 	public static String getGoogleAuthUrl() {
 
-		String clientId =
-			'682457307545-6sbqt153j1nikrgng5m24r2s200l8mjj.apps.googleusercontent.com';
+		SyncForce_App_Setting__mdt calSetting = SyncForce_App_Setting__mdt.getInstance('GoogleCalendar');
+		if (calSetting == null) {
+			// Fallback to GoogleDrive settings if GoogleCalendar not yet created
+			calSetting = SyncForce_App_Setting__mdt.getInstance('GoogleDrive');
+		}
 
-		String redirectUri =
-			'https://orgfarm-4e3faf878c-dev-ed.develop.my.salesforce.com/apex/GoogleOAuthCallback';
+		String clientId = calSetting.Client_ID__c;
+		String redirectPath = calSetting.Redirect_URI_Path__c != null ? calSetting.Redirect_URI_Path__c : '/apex/SyncForceCallback';
+		String redirectUri = Url.getOrgDomainUrl().toExternalForm() + redirectPath;
 
 		String scope =
 			'https://www.googleapis.com/auth/calendar';
@@ -20,7 +24,7 @@ public with sharing class GoogleCalendarController {
 			+ '&redirect_uri=' + EncodingUtil.urlEncode(redirectUri, 'UTF-8')
 			+ '&response_type=code'
 			+ '&access_type=offline'
-			+ '&prompt=consent'
+			+ '&prompt=select_account%20consent'
 			+ '&scope=' + EncodingUtil.urlEncode(scope, 'UTF-8');
 
 		return authUrl;
@@ -348,6 +352,16 @@ public with sharing class GoogleCalendarController {
     @AuraEnabled
     public static String exchangeCodeForToken(String code) {
         
+        SyncForce_App_Setting__mdt calSetting = SyncForce_App_Setting__mdt.getInstance('GoogleCalendar');
+        if (calSetting == null) {
+            calSetting = SyncForce_App_Setting__mdt.getInstance('GoogleDrive');
+        }
+        
+        String clientId = calSetting.Client_ID__c;
+        String clientSecret = calSetting.Client_Secret__c;
+        String redirectPath = calSetting.Redirect_URI_Path__c != null ? calSetting.Redirect_URI_Path__c : '/apex/SyncForceCallback';
+        String redirectUri = Url.getOrgDomainUrl().toExternalForm() + redirectPath;
+        
         HttpRequest req = new HttpRequest();
         
         req.setEndpoint('https://oauth2.googleapis.com/token');
@@ -361,18 +375,9 @@ public with sharing class GoogleCalendarController {
         
         String body =
             'code=' + EncodingUtil.urlEncode(code, 'UTF-8')
-            + '&client_id=' + EncodingUtil.urlEncode(
-                '682457307545-6sbqt153j1nikrgng5m24r2s200l8mjj.apps.googleusercontent.com',
-                'UTF-8'
-            )
-            + '&client_secret=' + EncodingUtil.urlEncode(
-                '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',
-                'UTF-8'
-            )
-            + '&redirect_uri=' + EncodingUtil.urlEncode(
-                'https://orgfarm-4e3faf878c-dev-ed.develop.my.salesforce.com/apex/GoogleOAuthCallback',
-                'UTF-8'
-            )
+            + '&client_id=' + EncodingUtil.urlEncode(clientId, 'UTF-8')
+            + '&client_secret=' + EncodingUtil.urlEncode(clientSecret, 'UTF-8')
+            + '&redirect_uri=' + EncodingUtil.urlEncode(redirectUri, 'UTF-8')
             + '&grant_type=authorization_code';
         
         req.setBody(body);
@@ -422,13 +427,21 @@ public with sharing class GoogleCalendarController {
             return conn.Access_Token__c;
         }
         
+        SyncForce_App_Setting__mdt calSetting = SyncForce_App_Setting__mdt.getInstance('GoogleCalendar');
+        if (calSetting == null) {
+            calSetting = SyncForce_App_Setting__mdt.getInstance('GoogleDrive');
+        }
+        
+        String clientId = calSetting.Client_ID__c;
+        String clientSecret = calSetting.Client_Secret__c;
+        
         HttpRequest req = new HttpRequest();
         req.setEndpoint('https://oauth2.googleapis.com/token');
         req.setMethod('POST');
         req.setHeader('Content-Type', 'application/x-www-form-urlencoded');
         
-        String body = 'client_id=' + EncodingUtil.urlEncode('682457307545-6sbqt153j1nikrgng5m24r2s200l8mjj.apps.googleusercontent.com', 'UTF-8') +
-                      '&client_secret=' + EncodingUtil.urlEncode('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', 'UTF-8') +
+        String body = 'client_id=' + EncodingUtil.urlEncode(clientId, 'UTF-8') +
+                      '&client_secret=' + EncodingUtil.urlEncode(clientSecret, 'UTF-8') +
                       '&refresh_token=' + EncodingUtil.urlEncode(conn.Refresh_Token__c, 'UTF-8') +
                       '&grant_type=refresh_token';
         req.setBody(body);

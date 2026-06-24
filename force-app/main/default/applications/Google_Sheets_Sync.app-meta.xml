@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomApplication xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Salesforce + Google Sheets real-time integration dashboard and setup wizard.</description>
+    <formFactors>Large</formFactors>
+    <isNavAutoTempTabsDisabled>false</isNavAutoTempTabsDisabled>
+    <isNavPersonalizationDisabled>false</isNavPersonalizationDisabled>
+    <isNavTabPersistenceDisabled>false</isNavTabPersistenceDisabled>
+    <isOmniPinnedViewEnabled>false</isOmniPinnedViewEnabled>
+    <label>Google Sheets Sync</label>
+    <navType>Standard</navType>
+    <tabs>standard-home</tabs>
+    <tabs>Google_Sheets_Sync</tabs>
+    <uiType>Lightning</uiType>
+</CustomApplication>

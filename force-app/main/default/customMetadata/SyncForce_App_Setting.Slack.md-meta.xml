@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomMetadata xmlns="http://soap.sforce.com/2006/04/metadata" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+    <label>Slack</label>
+    <protected>false</protected>
+    <values>
+        <field>Auth_URL__c</field>
+        <value xsi:type="xsd:string">https://slack.com/oauth/v2/authorize</value>
+    </values>
+    <values>
+        <field>Client_ID__c</field>
+        <value xsi:type="xsd:string">8689191953843.11083081351573</value>
+    </values>
+    <values>
+        <field>Client_Secret__c</field>
+        <value xsi:nil="true"/>
+    </values>
+    <values>
+        <field>Redirect_URI_Path__c</field>
+        <value xsi:type="xsd:string">/apex/SyncForceCallback</value>
+    </values>
+    <values>
+        <field>Scopes__c</field>
+        <value xsi:type="xsd:string">chat:write,chat:write.public,commands,channels:read,groups:read,users:read,users:read.email,channels:join,channels:manage,groups:write</value>
+    </values>
+</CustomMetadata>
