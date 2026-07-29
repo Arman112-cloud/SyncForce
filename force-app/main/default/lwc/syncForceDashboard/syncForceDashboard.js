@@ -20,6 +20,7 @@ import disconnectCalendar from '@salesforce/apex/GoogleCalendarController.discon
 import saveGoogleCalendarConnection from '@salesforce/apex/GoogleCalendarController.saveConnection';
 import getGoogleCalendarAuthUrl from '@salesforce/apex/SyncForceController.getGoogleCalendarAuthUrl';
 import getJiraAuthUrl from '@salesforce/apex/SyncForceController.getJiraAuthUrl';
+import getShopifyAuthUrl from '@salesforce/apex/SyncForceController.getShopifyAuthUrl';
 
 export default class SyncForceDashboard extends LightningElement {
     @track currentPage = 'builder';
@@ -32,6 +33,7 @@ export default class SyncForceDashboard extends LightningElement {
     @track connections = [];
     @track logs = [];
     @track selectedApp = 'Slack';
+    @track isShopifySyncOpen = false;
     @track channelOptions = [];
     @track objectFields = [];
     @track objectOptions = [];
@@ -55,7 +57,10 @@ export default class SyncForceDashboard extends LightningElement {
     // Connections Page State
     @track isAddModalOpen = false;
     @track isSwitchModalOpen = false;
+    isShopifyLoginModalOpen = false;
+    shopifyStoreUrl = '';
     @track isPermissionsModalOpen = false;
+    hasAutoOpenedShopify = false;
     @track selectedConn = {};
     @track selectedScopes = [];
     @track activeDropdownId = null;
@@ -84,6 +89,7 @@ export default class SyncForceDashboard extends LightningElement {
     ];
 
     availableApps = [
+        { name: 'Shopify', isShopify: true, iconClass: 'wizard-app-icon-wrapper shopify', iconStyle: 'background-color: #f3fdf4; border: 1px solid #95BF47;' },
         { name: 'Slack', isSlack: true, iconClass: 'wizard-app-icon-wrapper slack' },
         { name: 'Gmail', isGmail: true, iconClass: 'wizard-app-icon-wrapper gmail' },
         { name: 'Google Drive', isGoogleDrive: true, iconClass: 'wizard-app-icon-wrapper googledrive' },
@@ -94,6 +100,188 @@ export default class SyncForceDashboard extends LightningElement {
     ];
 
     // Navigation Helpers
+
+    triggerSource = 'Salesforce'; // 'Salesforce' or 'External'
+
+    get isTriggerSourceSalesforce() {
+        return this.triggerSource === 'Salesforce';
+    }
+
+    get isTriggerSourceExternal() {
+        return this.triggerSource === 'External';
+    }
+
+    get triggerSourceSalesforceClass() {
+        return this.isTriggerSourceSalesforce ? 'slds-button slds-button_brand' : 'slds-button slds-button_neutral';
+    }
+
+    get triggerSourceExternalClass() {
+        return this.isTriggerSourceExternal ? 'slds-button slds-button_brand' : 'slds-button slds-button_neutral';
+    }
+
+    setTriggerSourceSalesforce() {
+        this.triggerSource = 'Salesforce';
+        this.workflow = { ...this.workflow, triggerApp: null, event: null };
+    }
+
+    
+    
+    setTriggerSourceExternal() {
+        this.triggerSource = 'External';
+        this.workflow = { ...this.workflow, object: null, event: null, triggerApp: null };
+    }
+
+    handleActionChange(event) {
+        this.workflow = { ...this.workflow, action: event.detail.value };
+    }
+
+    handleObjectChange(event) {
+        this.workflow = { ...this.workflow, object: event.detail.value };
+    }
+
+    handleTriggerAppSelect(event) {
+        const selectedAppName = event.currentTarget.dataset.name;
+        this.workflow = { ...this.workflow, triggerApp: selectedAppName, event: null };
+    }
+
+    
+    get salesforceActionOptions() {
+        return [
+            { label: 'Create Record', value: 'create' },
+            { label: 'Update Record', value: 'update' }
+        ];
+    }
+
+    get salesforceObjectOptions() {
+        return [
+            { label: 'Contact', value: 'Contact' },
+            { label: 'Product2', value: 'Product2' },
+            { label: 'Order', value: 'Order' }
+        ];
+    }
+
+    get salesforceFieldOptions() {
+        return [
+            { label: 'First Name', value: 'FirstName' },
+            { label: 'Last Name', value: 'LastName' },
+            { label: 'Email', value: 'Email' },
+            { label: 'Phone', value: 'Phone' }
+        ];
+    }
+
+    get shopifyValueOptions() {
+        return [
+            { label: 'Customer First Name', value: 'customer.first_name' },
+            { label: 'Customer Last Name', value: 'customer.last_name' },
+            { label: 'Customer Email', value: 'customer.email' },
+            { label: 'Customer Phone', value: 'customer.phone' }
+        ];
+    }
+
+    
+    get salesforceActionOptions() {
+        return [
+            { label: 'Create Record', value: 'create' },
+            { label: 'Update Record', value: 'update' }
+        ];
+    }
+
+    get salesforceObjectOptions() {
+        return [
+            { label: 'Contact', value: 'Contact' },
+            { label: 'Product2', value: 'Product2' },
+            { label: 'Order', value: 'Order' }
+        ];
+    }
+
+    get salesforceFieldOptions() {
+        return [
+            { label: 'First Name', value: 'FirstName' },
+            { label: 'Last Name', value: 'LastName' },
+            { label: 'Email', value: 'Email' },
+            { label: 'Phone', value: 'Phone' }
+        ];
+    }
+
+    get shopifyValueOptions() {
+        return [
+            { label: 'Customer First Name', value: 'customer.first_name' },
+            { label: 'Customer Last Name', value: 'customer.last_name' },
+            { label: 'Customer Email', value: 'customer.email' },
+            { label: 'Customer Phone', value: 'customer.phone' }
+        ];
+    }
+
+    get externalTriggerEventOptions() {
+
+
+        if (this.workflow.triggerApp === 'Shopify') {
+            return [
+                { label: 'A Customer is Created', value: 'customers/create' },
+                { label: 'A Customer is Updated', value: 'customers/update' },
+                { label: 'A Product is Created', value: 'products/create' },
+                { label: 'An Order is Created', value: 'orders/create' }
+            ];
+        }
+        return [];
+    }
+
+
+    get isActionStepSalesforce() {
+        return this.triggerSource === 'External';
+    }
+
+
+    triggerSource = 'Salesforce'; // 'Salesforce' or 'External'
+
+    get isTriggerSourceSalesforce() {
+        return this.triggerSource === 'Salesforce';
+    }
+
+    get isTriggerSourceExternal() {
+        return this.triggerSource === 'External';
+    }
+
+    get triggerSourceSalesforceClass() {
+        return this.isTriggerSourceSalesforce ? 'slds-button slds-button_brand' : 'slds-button slds-button_neutral';
+    }
+
+    get triggerSourceExternalClass() {
+        return this.isTriggerSourceExternal ? 'slds-button slds-button_brand' : 'slds-button slds-button_neutral';
+    }
+
+    setTriggerSourceSalesforce() {
+        this.triggerSource = 'Salesforce';
+        this.workflow = { ...this.workflow, triggerApp: null, event: null };
+    }
+
+    setTriggerSourceExternal() {
+        this.triggerSource = 'External';
+        this.workflow = { ...this.workflow, object: null, event: null };
+    }
+
+    handleTriggerAppSelect(event) {
+        const selectedAppName = event.currentTarget.dataset.name;
+        this.workflow = { ...this.workflow, triggerApp: selectedAppName, event: null };
+    }
+
+    get externalTriggerEventOptions() {
+        if (this.workflow.triggerApp === 'Shopify') {
+            return [
+                { label: 'A Customer is Created', value: 'customers/create' },
+                { label: 'A Customer is Updated', value: 'customers/update' },
+                { label: 'A Product is Created', value: 'products/create' },
+                { label: 'An Order is Created', value: 'orders/create' }
+            ];
+        }
+        return [];
+    }
+
+
+    get isActionStepSalesforce() {
+        return this.triggerSource === 'External';
+    }
+
     get isDashboard() { return this.currentPage === 'dashboard'; }
     get isWorkflows() { return this.currentPage === 'workflows'; }
     get isBuilder() { return this.currentPage === 'builder'; }
@@ -109,12 +297,13 @@ export default class SyncForceDashboard extends LightningElement {
     get isGmail() { return this.selectedApp === 'Gmail'; }
     get isGoogleDrive() { return this.selectedApp === 'Google Drive'; }
     get isQuickBooks() { return this.selectedApp === 'QuickBooks'; }
+    get isShopify() { return this.selectedApp === 'Shopify'; }
     get isHubSpot() { return this.selectedApp === 'HubSpot'; }
     get isJira() { return this.selectedApp === 'Jira'; }
     get isWebhook() { return this.selectedApp === 'Webhook'; }
     get isGoogleCalendar() { return this.selectedApp === 'Google Calendar'; }
     get isSlackOrGmail() { return this.isSlack || this.isGmail; }
-    get isSlackOrGoogleDrive() { return this.isSlack || this.isGoogleDrive || this.isGoogleCalendar || this.isJira; }
+    get isSlackOrGoogleDrive() { return this.isSlack || this.isGoogleDrive || this.isGoogleCalendar || this.isJira || this.isShopify; }
     get configHeaderIconClass() {
         const app = this.selectedApp || 'Slack';
         let cls = 'config-header-icon ';
@@ -126,6 +315,7 @@ export default class SyncForceDashboard extends LightningElement {
         else if (app === 'HubSpot') cls += 'hubspot';
         else if (app === 'Jira') cls += 'jira';
         else if (app === 'Webhook') cls += 'webhook';
+        else if (app === 'Shopify') cls += 'shopify';
         return cls;
     }
     get isSlackConfigVisible() {
@@ -139,7 +329,7 @@ export default class SyncForceDashboard extends LightningElement {
     /** True when the action app is neither Slack nor Google Drive nor Jira (e.g. Gmail, HubSpot, QuickBooks).
      *  Used in template to avoid nested if:false conditions which cause LWC HTML parse errors. */
     get isOtherApp() {
-        return this.isActionStepSelected && !this.isSlack && !this.isGoogleDrive && !this.isGoogleCalendar && !this.isJira;
+        return this.isActionStepSelected && !this.isSlack && !this.isGoogleDrive && !this.isGoogleCalendar && !this.isJira && !this.isShopify;
     }
 
     get isInlineConfigVisible() {
@@ -156,6 +346,9 @@ export default class SyncForceDashboard extends LightningElement {
     get isSetupTab() { return this.activeTab === 'setup'; }
     get isConfigureTab() { return this.activeTab === 'configure'; }
     get isTestTab() { return this.activeTab === 'test'; }
+
+    get isGoogleDrive() { return this.selectedApp === 'Google Drive'; }
+    get isGoogleCalendar() { return this.selectedApp === 'Google Calendar'; }
 
     get canvasPanelClass() {
         return this.activeStep ? 'canvas-panel-split' : 'canvas-panel-only';
@@ -199,6 +392,8 @@ export default class SyncForceDashboard extends LightningElement {
                 ];
             case 'QuickBooks':
                 return [ { label: 'Create customer', value: 'QB Customer' } ];
+            case 'Shopify':
+                return [ { label: 'Create Customer', value: 'Shopify Create Customer' }, { label: 'Create Product', value: 'Shopify Create Product' }, { label: 'Create Order', value: 'Shopify Create Order' } ];
             case 'HubSpot':
                 return [ { label: 'Create contact', value: 'HubSpot Contact' } ];
             case 'Jira':
@@ -217,6 +412,7 @@ export default class SyncForceDashboard extends LightningElement {
             case 'Jira': return 'JIRA PROJECT';
             case 'HubSpot': return 'CONTACT LIST';
             case 'QuickBooks': return 'CUSTOMER ACCOUNT';
+            case 'Shopify': return 'STORE';
             default: return 'CHANNEL';
         }
     }
@@ -228,6 +424,7 @@ export default class SyncForceDashboard extends LightningElement {
             case 'Jira': return 'Select Jira project';
             case 'HubSpot': return 'Select contact list';
             case 'QuickBooks': return 'Select customer';
+            case 'Shopify': return 'Select Shopify Store';
             default: return 'Select channel';
         }
     }
@@ -290,10 +487,21 @@ export default class SyncForceDashboard extends LightningElement {
     }
 
     get isTriggerConfigured() {
+        if (this.isTriggerSourceExternal) {
+            return !!(this.workflow.triggerApp && this.workflow.event);
+        }
         return !!(this.workflow.object && this.workflow.event);
     }
 
     get isActionConfigured() {
+        if (this.isActionStepSalesforce) {
+            return !!(this.workflow.action && this.workflow.object && this.workflow.sfField && this.workflow.extField);
+        }
+
+        if (this.isActionStepSalesforce) {
+            return !!(this.workflow.action && this.workflow.object && this.workflow.sfField && this.workflow.extField);
+        }
+
         if (this.isGoogleDrive) {
             if (this.workflow.action === 'Google Drive Create Folder') {
                 return !!this.workflow.message;
@@ -421,6 +629,9 @@ export default class SyncForceDashboard extends LightningElement {
             } else if (conn.Type__c === 'Webhook') {
                 iconName = 'standard:service_contract';
                 subtitle = 'Custom Event Hook';
+            } else if (conn.Type__c === 'Shopify') {
+                iconName = 'standard:store';
+                subtitle = 'E-Commerce - OAuth 2.0';
             }
 
             const isActive = conn.Status__c === 'Active';
@@ -434,6 +645,7 @@ export default class SyncForceDashboard extends LightningElement {
                 isGoogleDrive: conn.Type__c === 'Google Drive',
                 isGoogleCalendar: conn.Type__c === 'Google Calendar',
                 isGoogleDriveOrCalendar: conn.Type__c === 'Google Drive' || conn.Type__c === 'Google Calendar',
+                isShopify: conn.Type__c === 'Shopify',
                 cardClass: `conn-card ${isActive ? 'active' : ''}`,
                 iconContainerClass: `conn-icon-container ${typeLower}`,
                 iconClass: `conn-icon ${typeLower}`,
@@ -473,6 +685,8 @@ export default class SyncForceDashboard extends LightningElement {
             this.handleGoogleCalendarConnect();
         } else if (this.selectedConn.Type__c === 'Jira') {
             this.handleJiraConnect();
+        } else if (this.selectedConn.Type__c === 'Shopify') {
+            this.handleShopifyConnect();
         } else {
             this.addMockConnectionInline(this.selectedConn.Type__c);
         }
@@ -500,6 +714,8 @@ export default class SyncForceDashboard extends LightningElement {
             this.handleGoogleDriveConnect();
         } else if (appType === 'Jira') {
             this.handleJiraConnect();
+        } else if (appType === 'Shopify') {
+            this.handleShopifyConnect();
         } else {
             this.addMockConnectionInline(appType);
         }
@@ -522,6 +738,28 @@ export default class SyncForceDashboard extends LightningElement {
             } catch (error) {
                 console.error('Error removing connection', error);
                 this.dispatchEvent(new ShowToastEvent({ title: 'Error', message: 'Failed to remove connection', variant: 'error' }));
+            }
+        }
+    }
+
+    
+    async handleDisconnectConnection(event) {
+        const connId = event.currentTarget.dataset.id;
+        const conn = this.enrichedConnections.find(c => c.Id === connId);
+        if (confirm('Are you sure you want to disconnect ' + (conn ? conn.Type__c : 'this connection') + '?')) {
+            try {
+                if (conn && conn.Type__c === 'Google Calendar') {
+                    await disconnectCalendar();
+                } else {
+                    await deleteConnection({ connectionId: connId });
+                }
+                this.dispatchEvent(new ShowToastEvent({ title: 'Disconnected', message: (conn ? conn.Type__c : 'Connection') + ' has been disconnected successfully', variant: 'success' }));
+                this.activeDropdownId = null;
+                this.isAuthSuccess = false;
+                await this.fetchData();
+            } catch (error) {
+                console.error('Error disconnecting', error);
+                this.dispatchEvent(new ShowToastEvent({ title: 'Error', message: 'Failed to disconnect: ' + (error.body ? error.body.message : error.message || error), variant: 'error' }));
             }
         }
     }
@@ -555,6 +793,7 @@ export default class SyncForceDashboard extends LightningElement {
     closeModals() {
         this.isAddModalOpen = false;
         this.isSwitchModalOpen = false;
+        this.isShopifyLoginModalOpen = false;
         this.isPermissionsModalOpen = false;
     }
 
@@ -759,6 +998,11 @@ export default class SyncForceDashboard extends LightningElement {
                         } else if (action.startsWith('QB')) {
                             targetApp = 'QuickBooks';
                             actionLabel = 'Create customer';
+                        } else if (action.startsWith('Shopify')) {
+                            targetApp = 'Shopify';
+                            if (action === 'Shopify Create Customer') actionLabel = 'Create Customer';
+                            else if (action === 'Shopify Create Product') actionLabel = 'Create Product';
+                            else if (action === 'Shopify Create Order') actionLabel = 'Create Order';
                         } else if (action.startsWith('HubSpot')) {
                             targetApp = 'HubSpot';
                             actionLabel = 'Create contact';
@@ -778,6 +1022,7 @@ export default class SyncForceDashboard extends LightningElement {
                 const isJira = targetApp === 'Jira';
                 const isHubSpot = targetApp === 'HubSpot';
                 const isQuickBooks = targetApp === 'QuickBooks';
+                const isShopify = targetApp === 'Shopify';
 
                 let appBadgeClass = 'badge-app-v2 ';
                 if (isSlack) appBadgeClass += 'slack';
@@ -787,6 +1032,7 @@ export default class SyncForceDashboard extends LightningElement {
                 else if (isJira) appBadgeClass += 'jira';
                 else if (isHubSpot) appBadgeClass += 'hubspot';
                 else if (isQuickBooks) appBadgeClass += 'quickbooks';
+                else if (isShopify) appBadgeClass += 'shopify';
                 else appBadgeClass += 'default';
 
                 return {
@@ -800,6 +1046,7 @@ export default class SyncForceDashboard extends LightningElement {
                     isJira,
                     isHubSpot,
                     isQuickBooks,
+                    isShopify,
                     appBadgeClass,
                     iconName: this.getLightningIcon(wf.Object_Name__c),
                     iconBgStyle: `background: ${colors.bg}; color: ${colors.icon};`,
@@ -809,7 +1056,12 @@ export default class SyncForceDashboard extends LightningElement {
                     toggleStatusLabel: wf.Status__c === 'Active' ? 'Deactivate' : 'Activate'
                 };
             });
-            this.connections = conns;
+            this.connections = allConns;
+            const activeShopify = this.connections.find(c => c.Type__c === 'Shopify' && c.Status__c === 'Active');
+            if (activeShopify && !this.isShopifySyncOpen && !this.hasAutoOpenedShopify) {
+                this.isShopifySyncOpen = true;
+                this.hasAutoOpenedShopify = true;
+            }
             this.logs = logs.map(log => {
                 const triggerTypeStr = log.Workflow__r ? `${log.Workflow__r.Object_Name__c || ''} ${log.Workflow__r.Trigger_Type__c || ''}`.trim() : '';
                 const displayTrigger = triggerTypeStr.replace('Record Creation', 'created').replace('Record Update', 'change').replace('Field Change', 'change');
@@ -909,6 +1161,8 @@ export default class SyncForceDashboard extends LightningElement {
             this.handleGoogleDriveConnect();
         } else if (type === 'Jira') {
             this.handleJiraConnect();
+        } else if (type === 'Shopify') {
+            this.handleShopifyConnect();
         } else {
             this.addMockConnectionInline(type);
         }
@@ -957,6 +1211,7 @@ export default class SyncForceDashboard extends LightningElement {
             const status = await getGoogleCalendarConnectionStatus();
             if (status && status.Status__c === 'Connected') {
                 this.isAuthSuccess = true;
+                this.activeStep = 'action';
             } else {
                 this.isAuthSuccess = false;
                 this.handleGoogleCalendarConnect();
@@ -968,6 +1223,12 @@ export default class SyncForceDashboard extends LightningElement {
         if (existingConn) {
             this.isAuthSuccess = true;
             this.fetchChannels();
+            if (platform === 'Google Drive') {
+                this.workflow.event = 'New or Updated File on Record';
+                this.activeStep = 'trigger';
+            } else {
+                this.activeStep = 'trigger';
+            }
         } else {
             this.isAuthSuccess = false;
             if (platform === 'Slack') {
@@ -976,6 +1237,8 @@ export default class SyncForceDashboard extends LightningElement {
                 this.handleGoogleDriveConnect();
             } else if (platform === 'Jira') {
                 this.handleJiraConnect();
+            } else if (platform === 'Shopify') {
+                this.handleShopifyConnect();
             } else {
                 this.addMockConnectionInline(platform);
             }
@@ -1056,6 +1319,14 @@ export default class SyncForceDashboard extends LightningElement {
                     this.builderStep = 3;
                     this.isAuthSuccess = true;
                     this.fetchChannels();
+                    if (this.selectedApp === 'Google Drive') {
+                        this.workflow.event = 'New or Updated File on Record';
+                        this.activeStep = 'trigger';
+                    } else if (this.selectedApp === 'Google Calendar') {
+                        this.activeStep = 'action';
+                    } else {
+                        this.activeStep = 'trigger';
+                    }
                 } else {
                     this.nextStep();
                 }
@@ -1075,11 +1346,24 @@ export default class SyncForceDashboard extends LightningElement {
 
     async handleAppSelect(event) {
         this.selectedApp = event.currentTarget.dataset.name;
+
+        if (this.selectedApp === 'Shopify') {
+            const existingShopify = this.connections.find(c => c.Type__c === 'Shopify' && c.Status__c === 'Active');
+            if (existingShopify) {
+                this.isShopifySyncOpen = true;
+                return;
+            }
+
+            this.handleShopifyConnect();
+            return;
+        }
+
         if (this.selectedApp === 'Google Calendar') {
             const status = await getGoogleCalendarConnectionStatus();
             if (status && status.Status__c === 'Connected') {
                 this.builderStep = 3;
                 this.isAuthSuccess = true;
+                this.activeStep = 'action';
             } else {
                 this.isAuthSuccess = false;
                 this.nextStep();
@@ -1091,15 +1375,65 @@ export default class SyncForceDashboard extends LightningElement {
             this.builderStep = 3;
             this.isAuthSuccess = true;
             this.fetchChannels();
+            if (this.selectedApp === 'Google Drive') {
+                this.workflow.event = 'New or Updated File on Record';
+                this.activeStep = 'trigger';
+            } else {
+                this.activeStep = 'trigger';
+            }
         } else {
             this.nextStep();
         }
     }
 
-    nextStep() { 
+    handleShopifySyncClose() {
+        this.isShopifySyncOpen = false;
+        this.currentPage = 'workflows';
+    }
+
+    handleShopifySyncSaved() {
+        this.isShopifySyncOpen = false;
+        this.dispatchEvent(new ShowToastEvent({ title: 'Success', message: 'Shopify sync configuration saved and activated.', variant: 'success' }));
+        this.fetchData();
+        this.currentPage = 'workflows';
+    }
+
+    async handleShopifyDisconnect() {
+        const activeConn = this.connections.find(c => c.Type__c === 'Shopify' && c.Status__c === 'Active');
+        if (!activeConn) {
+            this.isShopifySyncOpen = false;
+            return;
+        }
+
+        try {
+            await deleteConnection({ connectionId: activeConn.Id });
+            this.isShopifySyncOpen = false;
+            this.isAuthSuccess = false;
+            this.dispatchEvent(new ShowToastEvent({ title: 'Disconnected', message: 'Shopify account disconnected successfully.', variant: 'success' }));
+            await this.fetchData();
+        } catch (error) {
+            this.dispatchEvent(new ShowToastEvent({ title: 'Error', message: 'Failed to disconnect Shopify: ' + (error.body ? error.body.message : error.message || error), variant: 'error' }));
+        }
+    }
+
+    nextStep() {
         if (this.builderStep < 3) {
+            if (this.builderStep === 2 && this.selectedApp === 'Shopify') {
+                this.isShopifySyncOpen = true;
+                return;
+            }
             this.builderStep++;
-            if (this.builderStep === 3) this.fetchChannels();
+            if (this.builderStep === 3) {
+                this.fetchChannels();
+                if (this.selectedApp === 'Google Drive') {
+                    this.workflow.event = 'New or Updated File on Record';
+                    this.activeStep = 'trigger';
+                } else if (this.selectedApp === 'Google Calendar') {
+                    this.activeStep = 'action';
+                } else {
+                    this.activeStep = 'trigger';
+                }
+            }
         }
     }
     prevStep() { if (this.builderStep > 1) this.builderStep--; }
@@ -1425,6 +1759,12 @@ export default class SyncForceDashboard extends LightningElement {
             };
 
             // Dynamically set selectedApp based on the loaded action type
+            if (details.Trigger_App__c === 'Shopify' || details.Connection_Type__c === 'Shopify' || (details.Connection__r && details.Connection__r.Type__c === 'Shopify')) {
+                this.selectedApp = 'Shopify';
+                this.isShopifySyncOpen = true;
+                return;
+            }
+
             if (details.action) {
                 if (details.action.startsWith('Slack')) {
                     this.selectedApp = 'Slack';
@@ -1469,8 +1809,62 @@ export default class SyncForceDashboard extends LightningElement {
             this.handleGoogleCalendarConnect();
         } else if (this.selectedApp === 'Jira') {
             this.handleJiraConnect();
+        } else if (this.selectedApp === 'Shopify') {
+            this.handleShopifyConnect();
         } else {
             this.handleMockConnect();
+        }
+    }
+
+    handleShopifyConnect() {
+        const existingShopify = this.connections.find(c => c.Type__c === 'Shopify' && c.Status__c === 'Active');
+        if (existingShopify) {
+            this.isShopifySyncOpen = true;
+            return;
+        }
+        this.shopifyStoreUrl = '';
+        this.isShopifyLoginModalOpen = true;
+    }
+
+    handleOpenShopifySync() {
+        this.isShopifySyncOpen = true;
+    }
+
+    handleShopifyUrlChange(event) {
+        this.shopifyStoreUrl = event.target.value;
+    }
+
+    closeShopifyModal() {
+        this.isShopifyLoginModalOpen = false;
+        this.shopifyStoreUrl = '';
+    }
+
+    async submitShopifyLogin() {
+        this.isShopifyLoginModalOpen = false;
+        try {
+            const storeUrl = this.shopifyStoreUrl.trim();
+            const authWindow = window.open('', 'SyncForceAuth', 'width=1024,height=800,resizable=yes,scrollbars=yes');
+            if (this.isSwitchModalOpen) { this.closeModals(); }
+
+            const connectionId = this.isSwitchModalOpen && this.selectedConn ? this.selectedConn.Id : null;
+            const rawUrl = await getShopifyAuthUrl({ connectionId: connectionId, storeUrl: storeUrl });
+            const b64Url = btoa(rawUrl);
+            const url = '/apex/SyncForceOAuthBridge?b64=' + b64Url;
+            authWindow.location.href = url;
+            const checkWindow = setInterval(async () => {
+                if (authWindow && authWindow.closed) {
+                    clearInterval(checkWindow);
+                    await this.fetchData();
+                    const activeConn = this.connections.find(c => c.Type__c === 'Shopify' && c.Status__c === 'Active');
+                    if (activeConn) {
+                        this.dispatchEvent(new ShowToastEvent({ title: 'Success', message: 'Connected to Shopify successfully!', variant: 'success' }));
+                        this.isShopifySyncOpen = true;
+                    }
+                }
+            }, 1000);
+        } catch (error) {
+            console.error('Error initiating Shopify OAuth:', error);
+            this.dispatchEvent(new ShowToastEvent({ title: 'Error', message: 'Failed to initiate Shopify authentication', variant: 'error' }));
         }
     }
 
@@ -1573,9 +1967,25 @@ export default class SyncForceDashboard extends LightningElement {
                 this.handleGoogleCalendarConnect();
             } else if (this.selectedConn.Type__c === 'Jira') {
                 this.handleJiraConnect();
+            } else if (this.selectedConn.Type__c === 'Shopify') {
+                this.handleShopifyConnect();
             } else {
                 this.addMockConnectionInline(this.selectedConn.Type__c);
                 this.closeModals();
+            }
+        }
+    }
+
+    async handleDisconnectFromSwitch() {
+        if (this.selectedConn) {
+            try {
+                await deleteConnection({ connectionId: this.selectedConn.Id });
+                this.dispatchEvent(new ShowToastEvent({ title: 'Success', message: 'Connection removed', variant: 'success' }));
+                this.closeModals();
+                this.fetchData();
+            } catch (error) {
+                console.error('Error removing connection', error);
+                this.dispatchEvent(new ShowToastEvent({ title: 'Error', message: 'Failed to remove connection', variant: 'error' }));
             }
         }
     }
@@ -1617,6 +2027,13 @@ export default class SyncForceDashboard extends LightningElement {
     async handleAddPlatform(event) {
         const platform = event.currentTarget.dataset.platform;
         this.isAddModalOpen = false;
+
+        const existingConn = this.connections.find(c => c.Type__c === platform && c.Status__c === 'Active');
+        if (existingConn && platform === 'Shopify') {
+            this.selectedConn = existingConn;
+            this.isSwitchModalOpen = true;
+            return;
+        }
         
         if (platform === 'Slack') {
             this.handleSlackConnect();
@@ -1727,6 +2144,12 @@ export default class SyncForceDashboard extends LightningElement {
     async handleOAuthMessage(event) {
         if (event.data && event.data.status === 'Success') {
             const provider = event.data.provider || 'Slack';
+            if (provider === 'Shopify') {
+                this.dispatchEvent(new ShowToastEvent({ title: 'Success', message: 'Connected to Shopify successfully!', variant: 'success' }));
+                await this.fetchData();
+                this.isShopifySyncOpen = true;
+                return;
+            }
             this.isAuthSuccess = true;
             this.dispatchEvent(new ShowToastEvent({ title: 'Success', message: `${provider} connected successfully!`, variant: 'success' }));
             await this.fetchData();
@@ -1806,6 +2229,32 @@ export default class SyncForceDashboard extends LightningElement {
         const flowContainer = this.template.querySelector('.builder-flow-container');
         if (flowContainer) {
             flowContainer.style.transform = 'translate(0px, 0px)';
+        }
+    }
+
+    handleShopifySyncClose() {
+        this.isShopifySyncOpen = false;
+    }
+
+    async handleShopifySyncSaved(event) {
+        this.isShopifySyncOpen = false;
+        this.dispatchEvent(new ShowToastEvent({ title: 'Success', message: 'Shopify sync configuration saved and activated.', variant: 'success' }));
+        await this.fetchData();
+        this.currentPage = 'workflows';
+    }
+
+    async handleShopifyDisconnect() {
+        try {
+            const activeConn = this.connections.find(c => c.Type__c === 'Shopify' && c.Status__c === 'Active');
+            if (activeConn) {
+                await deleteConnection({ connectionId: activeConn.Id });
+                this.dispatchEvent(new ShowToastEvent({ title: 'Success', message: 'Disconnected from Shopify successfully!', variant: 'success' }));
+            }
+            this.isShopifySyncOpen = false;
+            await this.fetchData();
+        } catch (error) {
+            console.error('Error disconnecting Shopify:', error);
+            this.dispatchEvent(new ShowToastEvent({ title: 'Error', message: 'Failed to disconnect from Shopify: ' + (error.body?.message || error.message), variant: 'error' }));
         }
     }
 }

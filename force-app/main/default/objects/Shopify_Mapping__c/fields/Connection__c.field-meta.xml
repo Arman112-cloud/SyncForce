@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Connection__c</fullName>
+    <deleteConstraint>SetNull</deleteConstraint>
+    <label>Connection</label>
+    <referenceTo>Connection__c</referenceTo>
+    <relationshipLabel>Shopify Mappings</relationshipLabel>
+    <relationshipName>Shopify_Mappings</relationshipName>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Lookup</type>
+</CustomField>

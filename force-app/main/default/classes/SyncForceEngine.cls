@@ -12,7 +12,19 @@ public with sharing class SyncForceEngine {
 
     @future(callout=true)
     public static void executeWorkflow(Id workflowId, Id recordId, Id fileId) {
-        Workflow__c wf = [SELECT Id, Status__c, Condition_Logic__c, Connection__c, (SELECT Id, Action_Type__c, Payload_Template__c FROM Workflow_Steps__r) 
+        executeWorkflowInternal(workflowId, recordId, fileId);
+    }
+
+    @future(callout=true)
+    public static void initialSync(Id workflowId, List<Id> recordIds) {
+        for (Id recordId : recordIds) {
+            executeWorkflowInternal(workflowId, recordId, null);
+        }
+    }
+
+    private static void executeWorkflowInternal(Id workflowId, Id recordId, Id fileId) {
+        Workflow__c wf = [SELECT Id, Status__c, Condition_Logic__c, Connection__c, Trigger_App__c, Config_JSON__c, Object_Name__c, Trigger_Type__c, Name,
+                         (SELECT Id, Action_Type__c, Payload_Template__c FROM Workflow_Steps__r) 
                          FROM Workflow__c WHERE Id = :workflowId LIMIT 1];
         
         if (wf.Status__c != 'Active') {
@@ -106,9 +118,284 @@ public with sharing class SyncForceEngine {
                     System.debug('SyncForce Error: ' + e.getMessage() + '\n' + e.getStackTraceString());
                     logExecution(workflowId, recordId, 'Failed', e.getMessage());
                 }
+            } else if (step.Action_Type__c == 'Shopify Create Customer' || step.Action_Type__c == 'Shopify Create Product' || step.Action_Type__c == 'Shopify Create Order') {
+                try {
+                    if (step.Action_Type__c == 'Shopify Create Customer') {
+                        ShopifyIntegrationService.createCustomer(step, recordId, wf.Connection__c);
+                    } else if (step.Action_Type__c == 'Shopify Create Product') {
+                        ShopifyIntegrationService.createProduct(step, recordId, wf.Connection__c);
+                    } else if (step.Action_Type__c == 'Shopify Create Order') {
+                        ShopifyIntegrationService.createOrder(step, recordId, wf.Connection__c);
+                    }
+                    logExecution(workflowId, recordId, 'Success', null);
+                } catch (Exception e) {
+                    System.debug('SyncForce Error: ' + e.getMessage() + '\n' + e.getStackTraceString());
+                    logExecution(workflowId, recordId, 'Failed', e.getMessage());
+                }
             }
         }
+
+        // Handle Shopify bidirectional sync workflows (no steps, uses Config_JSON__c field mappings)
+        if (wf.Trigger_App__c == 'Shopify' && String.isNotBlank(wf.Config_JSON__c)) {
+            try {
+                syncToShopify(wf, recordId);
+                logExecution(workflowId, recordId, 'Success', null);
+            } catch (Exception e) {
+                System.debug('SyncForce Shopify Sync Error: ' + e.getMessage() + '\n' + e.getStackTraceString());
+                logExecution(workflowId, recordId, 'Failed', e.getMessage());
+            }
+        }
+
         commitDeferredDml();
+    }
+
+    /**
+     * Shopify Bidirectional Sync — SF → Shopify
+     * Reads Config_JSON__c field mappings from the workflow,
+     * queries the Salesforce record, builds a Shopify customer payload,
+     * and pushes it to Shopify Admin API.
+     */
+    private static void syncToShopify(Workflow__c wf, Id recordId) {
+        // Parse field mappings from Config_JSON__c
+        List<Object> mappings = (List<Object>) JSON.deserializeUntyped(wf.Config_JSON__c);
+        if (mappings == null || mappings.isEmpty()) {
+            System.debug('SyncForce: No field mappings found for Shopify sync');
+            return;
+        }
+
+        // Build dynamic SOQL to query the needed SF fields
+        Set<String> sfFields = new Set<String>{'Id'};
+        List<Map<String, String>> fieldMaps = new List<Map<String, String>>();
+        for (Object m : mappings) {
+            Map<String, Object> mapping = (Map<String, Object>) m;
+            String sfField = (String) mapping.get('sfField');
+            String shopifyField = (String) mapping.get('shopifyField');
+            if (String.isNotBlank(sfField) && String.isNotBlank(shopifyField)) {
+                sfFields.add(sfField);
+                fieldMaps.add(new Map<String, String>{
+                    'sfField' => sfField,
+                    'shopifyField' => shopifyField
+                });
+            }
+        }
+
+        if (fieldMaps.isEmpty()) {
+            System.debug('SyncForce: No valid field mappings for Shopify sync');
+            return;
+        }
+
+        // Query the SF record (using ALL ROWS to ensure deleted records are accessible)
+        String objectName = wf.Object_Name__c;
+        String fieldList = String.join(new List<String>(sfFields), ', ');
+        String soql = 'SELECT ' + fieldList + ' FROM ' + objectName + ' WHERE Id = :recordId LIMIT 1 ALL ROWS';
+        List<SObject> records = Database.query(soql);
+        if (records.isEmpty()) {
+            System.debug('SyncForce: Record not found for Shopify sync: ' + recordId);
+            return;
+        }
+        SObject record = records[0];
+
+        // 1. Handle Record Deletion Workflow Trigger
+        if (wf.Trigger_Type__c == 'Record Deletion') {
+            List<Shopify_Mapping__c> maps = [
+                SELECT Id, Shopify_Record_Id__c, Shopify_Object_Type__c 
+                FROM Shopify_Mapping__c 
+                WHERE Salesforce_Record_Id__c = :String.valueOf(recordId) 
+                LIMIT 1
+            ];
+            
+            String shopifyId = null;
+            String shopifyObj = null;
+            
+            if (!maps.isEmpty()) {
+                shopifyId = maps[0].Shopify_Record_Id__c;
+                shopifyObj = maps[0].Shopify_Object_Type__c;
+            }
+            
+            // Fallback to email search for Customer if mapping not found
+            if (String.isBlank(shopifyId)) {
+                String emailField = null;
+                for (Map<String, String> fm : fieldMaps) {
+                    if (fm.get('shopifyField') == 'email') {
+                        emailField = fm.get('sfField');
+                        break;
+                    }
+                }
+                if (String.isNotBlank(emailField)) {
+                    try {
+                        String emailVal = (String) record.get(emailField);
+                        if (String.isNotBlank(emailVal)) {
+                            shopifyId = searchShopifyCustomerByEmail(wf.Connection__c, emailVal);
+                            shopifyObj = 'Customer';
+                        }
+                    } catch (Exception ex) {
+                        System.debug('Error getting email for delete fallback: ' + ex.getMessage());
+                    }
+                }
+            }
+            
+            if (String.isNotBlank(shopifyId)) {
+                deleteShopifyResource(wf.Connection__c, shopifyId, shopifyObj);
+                if (!maps.isEmpty()) {
+                    delete maps;
+                }
+            }
+            return;
+        }
+
+        // Build the Shopify payload based on field mappings
+        Map<String, Object> shopifyData = new Map<String, Object>();
+        for (Map<String, String> fm : fieldMaps) {
+            Object val = record.get(fm.get('sfField'));
+            String shopifyField = fm.get('shopifyField');
+            // Handle nested Shopify fields like "default_address.city"
+            if (shopifyField.contains('.')) {
+                List<String> parts = shopifyField.split('\\.');
+                if (!shopifyData.containsKey(parts[0])) {
+                    shopifyData.put(parts[0], new Map<String, Object>());
+                }
+                ((Map<String, Object>) shopifyData.get(parts[0])).put(parts[1], val);
+            } else {
+                shopifyData.put(shopifyField, val);
+            }
+        }
+
+        // Determine wrapper and path
+        String wrapperKey;
+        String resourcePath;
+        if (wf.Name != null && wf.Name.containsIgnoreCase('Product')) {
+            wrapperKey = 'product';
+            resourcePath = 'products';
+        } else if (wf.Name != null && wf.Name.containsIgnoreCase('Order')) {
+            wrapperKey = 'order';
+            resourcePath = 'orders';
+        } else {
+            wrapperKey = 'customer';
+            resourcePath = 'customers';
+            
+            // Validation: Email is required for Shopify Customer
+            String emailVal = (String) shopifyData.get('email');
+            if (String.isBlank(emailVal)) {
+                throw new CalloutException('Required field "Email" is missing. Customer cannot be created because Email is required.');
+            }
+        }
+
+        // Get Shopify credentials
+        ShopifyIntegrationService.ShopifyCredentials creds = ShopifyIntegrationService.getCredentials(wf.Connection__c);
+        
+        if (creds.authHeader == 'Mock') {
+            System.debug('Mock: Shopify Sync — would push ' + JSON.serialize(shopifyData) + ' for record ' + recordId);
+            upsertShopifyMapping(wf.Connection__c, recordId, 'mock_shopify_id_' + String.valueOf(recordId), wrapperKey == 'product' ? 'Product' : (wrapperKey == 'order' ? 'Order' : 'Customer'));
+            return;
+        }
+
+        // Determine URL and Method
+        List<Shopify_Mapping__c> maps = [
+            SELECT Shopify_Record_Id__c 
+            FROM Shopify_Mapping__c 
+            WHERE Salesforce_Record_Id__c = :String.valueOf(recordId) 
+            LIMIT 1
+        ];
+        
+        String shopifyId = !maps.isEmpty() ? maps[0].Shopify_Record_Id__c : null;
+        String method = String.isNotBlank(shopifyId) ? 'PUT' : 'POST';
+        String endpoint = creds.shopUrl + '/admin/api/2024-01/' + resourcePath;
+        if (String.isNotBlank(shopifyId)) {
+            endpoint += '/' + shopifyId + '.json';
+        } else {
+            endpoint += '.json';
+        }
+        
+        Map<String, Object> payload = new Map<String, Object>{
+            wrapperKey => shopifyData
+        };
+
+        HttpRequest req = new HttpRequest();
+        req.setEndpoint(endpoint);
+        req.setMethod(method);
+        req.setHeader('X-Shopify-Access-Token', creds.authHeader);
+        req.setHeader('Content-Type', 'application/json');
+        req.setBody(JSON.serialize(payload));
+
+        HttpResponse res = new Http().send(req);
+        if (res.getStatusCode() != 200 && res.getStatusCode() != 201) {
+            throw new CalloutException('Shopify Sync Error (' + res.getStatusCode() + '): ' + res.getBody());
+        }
+        
+        // Parse Shopify ID from response and save mapping
+        Map<String, Object> respMap = (Map<String, Object>) JSON.deserializeUntyped(res.getBody());
+        Map<String, Object> resObj = (Map<String, Object>) respMap.get(wrapperKey);
+        if (resObj != null && resObj.containsKey('id')) {
+            Object idObj = resObj.get('id');
+            String actualShopifyId = String.valueOf(idObj);
+            upsertShopifyMapping(wf.Connection__c, recordId, actualShopifyId, wrapperKey == 'product' ? 'Product' : (wrapperKey == 'order' ? 'Order' : 'Customer'));
+        }
+        System.debug('SyncForce: Shopify sync successful: ' + res.getBody());
+    }
+
+    public static void upsertShopifyMapping(Id connectionId, Id recordId, String shopifyId, String objectType) {
+        List<Shopify_Mapping__c> existing = [
+            SELECT Id FROM Shopify_Mapping__c 
+            WHERE Salesforce_Record_Id__c = :String.valueOf(recordId) 
+            LIMIT 1
+        ];
+        
+        Shopify_Mapping__c m = existing.isEmpty() ? new Shopify_Mapping__c() : existing[0];
+        m.Salesforce_Record_Id__c = String.valueOf(recordId);
+        m.Shopify_Record_Id__c = shopifyId;
+        m.Shopify_Object_Type__c = objectType;
+        m.Connection__c = connectionId;
+        upsert m;
+    }
+
+    public static void deleteShopifyResource(Id connectionId, String shopifyId, String objectType) {
+        ShopifyIntegrationService.ShopifyCredentials creds = ShopifyIntegrationService.getCredentials(connectionId);
+        if (creds.authHeader == 'Mock') {
+            System.debug('Mock: Shopify Resource Deleted ' + shopifyId + ' (' + objectType + ')');
+            return;
+        }
+        
+        String resourcePath = 'customers';
+        if (objectType == 'Product') {
+            resourcePath = 'products';
+        } else if (objectType == 'Order') {
+            resourcePath = 'orders';
+        }
+        
+        HttpRequest req = new HttpRequest();
+        req.setEndpoint(creds.shopUrl + '/admin/api/2024-01/' + resourcePath + '/' + shopifyId + '.json');
+        req.setMethod('DELETE');
+        req.setHeader('X-Shopify-Access-Token', creds.authHeader);
+        req.setHeader('Accept', 'application/json');
+        
+        HttpResponse res = new Http().send(req);
+        if (res.getStatusCode() != 200 && res.getStatusCode() != 204) {
+            throw new CalloutException('Shopify Delete Error (' + res.getStatusCode() + '): ' + res.getBody());
+        }
+    }
+    
+    public static String searchShopifyCustomerByEmail(Id connectionId, String email) {
+        ShopifyIntegrationService.ShopifyCredentials creds = ShopifyIntegrationService.getCredentials(connectionId);
+        if (creds.authHeader == 'Mock') {
+            return 'mock_search_customer_id';
+        }
+        
+        HttpRequest req = new HttpRequest();
+        req.setEndpoint(creds.shopUrl + '/admin/api/2024-01/customers/search.json?query=email:' + EncodingUtil.urlEncode(email, 'UTF-8'));
+        req.setMethod('GET');
+        req.setHeader('X-Shopify-Access-Token', creds.authHeader);
+        req.setHeader('Accept', 'application/json');
+        
+        HttpResponse res = new Http().send(req);
+        if (res.getStatusCode() == 200) {
+            Map<String, Object> body = (Map<String, Object>) JSON.deserializeUntyped(res.getBody());
+            List<Object> customers = (List<Object>) body.get('customers');
+            if (customers != null && !customers.isEmpty()) {
+                Map<String, Object> firstCust = (Map<String, Object>) customers.get(0);
+                return String.valueOf(firstCust.get('id'));
+            }
+        }
+        return null;
     }
 
     private static Boolean evaluateCondition(String conditionJson, Id recordId) {
@@ -441,50 +728,115 @@ public with sharing class SyncForceEngine {
         updateRefreshedConnections();
     }
 
-    private static void createGoogleDriveFolder(Workflow_Step__c step, Id recordId, String token) {
-        Map<String, Object> config = (Map<String, Object>) JSON.deserializeUntyped(step.Payload_Template__c);
-        String templateName = (String) config.get('message'); // folder name template
-        String folderName = parseTemplate(templateName, recordId);
-        if (String.isBlank(folderName)) {
-            folderName = 'Salesforce Folder ' + recordId;
-        }
-
-        String folderId;
+    private static String getOrCreateDriveFolder(String folderName, String parentFolderId, String token) {
         if (token != null && token.startsWith('mock_')) {
-            folderId = 'mock_folder_id_' + Integer.valueOf(Math.random() * 100000);
-            System.debug('SyncForce Mock: Created Google Drive folder ' + folderName + ' with ID: ' + folderId);
-        } else {
-            HttpRequest req = new HttpRequest();
-            req.setEndpoint('https://www.googleapis.com/drive/v3/files');
-            req.setMethod('POST');
-            req.setHeader('Authorization', 'Bearer ' + token);
-            req.setHeader('Content-Type', 'application/json');
-            
-            Map<String, Object> body = new Map<String, Object>{
-                'name' => folderName,
-                'mimeType' => 'application/vnd.google-apps.folder'
-            };
-            req.setBody(JSON.serialize(body));
-            
-            HttpResponse res = new Http().send(req);
-            if (res.getStatusCode() != 200 && res.getStatusCode() != 201) {
-                throw new CalloutException('Google Drive API Folder Create Error: Status=' + res.getStatusCode() + ' Body=' + res.getBody());
-            }
-            Map<String, Object> respMap = (Map<String, Object>) JSON.deserializeUntyped(res.getBody());
-            folderId = (String) respMap.get('id');
+            return 'mock_folder_id_' + Integer.valueOf(Math.random() * 100000);
         }
 
-        // Save folder ID to the parent record
+        // 1. Search for existing folder
+        String query = 'name=\'' + folderName.replace('\'', '\\\'') + '\' and mimeType=\'application/vnd.google-apps.folder\' and trashed=false';
+        if (String.isNotBlank(parentFolderId)) {
+            query += ' and \'' + parentFolderId + '\' in parents';
+        }
+        
+        HttpRequest searchReq = new HttpRequest();
+        searchReq.setEndpoint('https://www.googleapis.com/drive/v3/files?q=' + EncodingUtil.urlEncode(query, 'UTF-8') + '&spaces=drive&fields=files(id,name)');
+        searchReq.setMethod('GET');
+        searchReq.setHeader('Authorization', 'Bearer ' + token);
+        searchReq.setHeader('Accept', 'application/json');
+
+        HttpResponse searchRes = new Http().send(searchReq);
+        if (searchRes.getStatusCode() == 200) {
+            Map<String, Object> respMap = (Map<String, Object>) JSON.deserializeUntyped(searchRes.getBody());
+            List<Object> files = (List<Object>) respMap.get('files');
+            if (files != null && !files.isEmpty()) {
+                Map<String, Object> firstFile = (Map<String, Object>) files.get(0);
+                return (String) firstFile.get('id');
+            }
+        } else {
+            System.debug('SyncForce: Google Drive Folder Search failed: ' + searchRes.getBody());
+        }
+
+        // 2. Create if not found
+        HttpRequest req = new HttpRequest();
+        req.setEndpoint('https://www.googleapis.com/drive/v3/files');
+        req.setMethod('POST');
+        req.setHeader('Authorization', 'Bearer ' + token);
+        req.setHeader('Content-Type', 'application/json');
+        
+        Map<String, Object> body = new Map<String, Object>{
+            'name' => folderName,
+            'mimeType' => 'application/vnd.google-apps.folder'
+        };
+        if (String.isNotBlank(parentFolderId)) {
+            body.put('parents', new List<String>{ parentFolderId });
+        }
+        req.setBody(JSON.serialize(body));
+        
+        HttpResponse res = new Http().send(req);
+        if (res.getStatusCode() != 200 && res.getStatusCode() != 201) {
+            throw new CalloutException('Google Drive API Folder Create Error: Status=' + res.getStatusCode() + ' Body=' + res.getBody());
+        }
+        Map<String, Object> respMap = (Map<String, Object>) JSON.deserializeUntyped(res.getBody());
+        return (String) respMap.get('id');
+    }
+
+    private static String resolveRecordFolderHierarchy(Workflow_Step__c step, Id recordId, String token) {
+        // Build the structure: [Org Name] / [Object Label] / [Record Folder Name]
+        String orgName = UserInfo.getOrganizationName();
+        if (String.isBlank(orgName)) orgName = 'SyncForce_Uploads';
+
+        String objectLabel = recordId.getSObjectType().getDescribe().getLabel();
+
+        String folderName = '';
+        if (step != null && String.isNotBlank(step.Payload_Template__c)) {
+            try {
+                Map<String, Object> config = (Map<String, Object>) JSON.deserializeUntyped(step.Payload_Template__c);
+                String templateName = (String) config.get('message');
+                folderName = parseTemplate(templateName, recordId);
+            } catch (Exception e) {}
+        }
+        
+        if (String.isBlank(folderName)) {
+            // Default Record Folder naming
+            String sObjName = recordId.getSObjectType().getDescribe().getName();
+            String q = 'SELECT Id';
+            Boolean hasNameField = Schema.getGlobalDescribe().get(sObjName).getDescribe().fields.getMap().containsKey('Name');
+            if (hasNameField) {
+                q += ', Name';
+            }
+            q += ' FROM ' + sObjName + ' WHERE Id = :recordId LIMIT 1';
+            SObject record = Database.query(q);
+            
+            String recName = hasNameField ? (String) record.get('Name') : '';
+            if (String.isBlank(recName)) {
+                folderName = 'Record ' + recordId;
+            } else {
+                folderName = recName + ' - ' + recordId;
+            }
+        }
+
+        // Resolve Org Folder
+        String orgFolderId = getOrCreateDriveFolder(orgName, null, token);
+        // Resolve Object Folder
+        String objectFolderId = getOrCreateDriveFolder(objectLabel, orgFolderId, token);
+        // Resolve Record Folder
+        String recordFolderId = getOrCreateDriveFolder(folderName, objectFolderId, token);
+
+        // Save folder ID to the parent record if possible
         String sObjName = recordId.getSObjectType().getDescribe().getName();
         SObject sObj = Schema.getGlobalDescribe().get(sObjName).newSObject(recordId);
-        
-        // Dynamically check if the object has Google_Drive_Folder_Id__c custom field
         if (sObj.getSObjectType().getDescribe().fields.getMap().containsKey('Google_Drive_Folder_Id__c')) {
-            sObj.put('Google_Drive_Folder_Id__c', folderId);
+            sObj.put('Google_Drive_Folder_Id__c', recordFolderId);
             recordsToUpdateMap.put(recordId, sObj);
-        } else {
-            System.debug('SyncForce: SObject ' + sObjName + ' does not contain Google_Drive_Folder_Id__c custom field.');
         }
+
+        return recordFolderId;
+    }
+
+    private static void createGoogleDriveFolder(Workflow_Step__c step, Id recordId, String token) {
+        String folderId = resolveRecordFolderHierarchy(step, recordId, token);
+        System.debug('SyncForce: Ensured Google Drive folder hierarchy, Record Folder ID: ' + folderId);
     }
 
     private static void uploadFileToGoogleDrive(Workflow_Step__c step, Id recordId, Id fileId, String token) {
@@ -514,6 +866,11 @@ public with sharing class SyncForceEngine {
             q += ' FROM ' + sObjName + ' WHERE Id = :recordId LIMIT 1';
             SObject record = Database.query(q);
             parentFolderId = hasFolderField ? (String) record.get('Google_Drive_Folder_Id__c') : null;
+            
+            // If not found, resolve hierarchy dynamically
+            if (String.isBlank(parentFolderId)) {
+                parentFolderId = resolveRecordFolderHierarchy(step, recordId, token);
+            }
         }
 
         List<ContentVersion> cvList = new List<ContentVersion>();

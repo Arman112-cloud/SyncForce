@@ -503,7 +503,15 @@
                                                                 fill="#2CA01C" />
                                                         </svg>
                                                     </template>
-                                                    <template if:true={app.isGoogleCalendar}>
+                                                    
+                                                     <template if:true={app.isShopify}>
+                                                         <svg viewBox="0 0 109.5 124.5" width="24" height="24" xmlns="http://www.w3.org/2000/svg">
+                                                             <path d="M74.7 14.8s-.3 0-.8.2c-.5-1.5-1.5-2.9-2.7-3.9-1.3-1.1-2.9-1.7-4.5-1.7-1.3 0-2.5.4-3.6 1-1.7-2.2-4-3.7-6.8-3.7-1.9 0-3.7.7-5.1 1.9-2.6 2.2-3.9 5.8-4.3 9.2-3.6.7-6.1 1.9-6.3 2l-.1.1-.2.1v.1l-.1.3-.2.6-8.4 49.8c-.1.6.2 1.2.8 1.4L67 80.7l.2.1.3-.1 30.9-6.5c.5-.1.9-.6.8-1.1L92 21.5c-.1-.6-.6-1-1.2-.9-.1 0-13.1 2.1-15.6 2.5-.3-4.5-1.9-8.3-.5-8.3z" fill="#95BF47"/>
+                                                             <path d="M74.7 14.8c-.5-1.6-1.6-3-2.8-4-1.3-1.8-4.7-1.8-1.4 0-2.7.4-3.8 1.2-1.8-2.3-4.3-3.8-7.1-3.8-2 0-3.9.7-5.4 2-2.7 2.3-4 6-4.4 9.5-3.7.7-6.3 1.9-6.5 2.1l-.1.1-.2.1c-.1.1-.1.2-.2.3l-.2.6L31 69.9c-.1.6.2 1.2.8 1.4l35.2 9.4.2.1.3-.1 30.9-6.5c.5-.1.9-.6.8-1.1L91 22.6c-.1-.6-.6-1-1.2-.9-.1 0-13 2.1-15.1 2.5v-.1c0-4.7-1.9-8.9-5-9.3zm-7.5 4.6c-2.4.4-5 .8-7.7 1.2.6-3.9 2.4-6.8 4.5-8.4.8-.6 1.7-.9 2.7-.9s2 .3 2.9.9c1 .7 1.7 1.8 2.1 3-.9.3-3 1.4-4.5 4.2zm-12-5.9c.8-.7 1.9-1.1 3-1.1 1.9 0 3.7 1 5.1 2.8-2.3.7-4.5 2.8-5.6 6.4-2.1.3-4.1.6-5.8.9.5-4.5 1.9-7.5 3.3-9z" fill="#95BF47"/>
+                                                             <path d="M73.9 20.5l-4.5.9s-1.7-1.2-3.6-1.2c-2.9 0-4.3 1.8-4.3 1.8s-1.7-4.8-4.7-4.8c-2.6 0-3.9 1.8-3.9 1.8L40 54.2l27 7.4 6.9-41.1z" fill="#5E8E3E"/>
+                                                         </svg>
+                                                     </template>
+<template if:true={app.isGoogleCalendar}>
                                                         <svg viewBox="0 0 24 24" width="24" height="24"
                                                             xmlns="http://www.w3.org/2000/svg">
                                                             <rect width="24" height="24" rx="4" fill="#4285F4" />
@@ -1503,7 +1511,14 @@
                                                         onclose={handleCloseConfig} onreconnect={handleChildReconnect}>
                                                     </c-sync-force-jira-config>
                                                 </template>
-                                                <template if:true={isOtherApp}>
+                                                                                                 <template if:true={isShopify}>
+                                                     <c-sync-force-shopify-config connections={connections}
+                                                         workflows={workflows} onclose={handleCloseConfig}
+                                                         onsyncsaved={handleShopifySyncSaved}
+                                                         ondisconnect={handleShopifyDisconnect}>
+                                                     </c-sync-force-shopify-config>
+                                                 </template>
+<template if:true={isOtherApp}>
                                                     <!-- Fallback inline for Gmail, Jira, HubSpot, QuickBooks -->
                                                     <div class="config-tabs">
                                                         <div class={setupTabClass} onclick={handleSelectTab}
@@ -1739,10 +1754,12 @@
                                                 </div>
                                             </div>
                                             <div style="position:relative;">
-                                                <button class="conn-menu-btn" data-id={conn.Id}
-                                                    onclick={handleConnMenuClick}><lightning-icon
-                                                        icon-name="utility:more"
-                                                        size="xx-small"></lightning-icon></button>
+                                                 <template if:false={conn.isShopify}>
+                                                     <button class="conn-menu-btn" data-id={conn.Id}
+                                                         onclick={handleConnMenuClick}><lightning-icon
+                                                             icon-name="utility:more"
+                                                             size="xx-small"></lightning-icon></button>
+                                                 </template>
 
                                                 <!-- Dropdown Menu -->
                                                 <template if:true={conn.isMenuOpen}>
@@ -1795,6 +1812,12 @@
                                     </div>
                                     <!-- Actions -->
                                     <div class="conn-actions">
+                                         <template if:true={conn.isShopify}>
+                                             <button class="conn-action-btn primary-btn" style="background: #95BF47; color: white; border-color: #95BF47; font-weight: 600;" onclick={handleOpenShopifySync}>
+                                                 <lightning-icon icon-name="utility:settings" size="xx-small" variant="inverse" class="slds-m-right_xx-small"></lightning-icon>
+                                                 Manage Object Mapping
+                                             </button>
+                                         </template>
                                         <button class="conn-action-btn"><lightning-icon icon-name="utility:play"
                                                 size="xx-small"></lightning-icon> Test</button>
                                         <button class="conn-action-btn switch-btn-action" data-id={conn.Id}
@@ -1813,6 +1836,34 @@
                 </template>
 
                 <!-- Modals -->
+                <!-- Shopify Login Modal -->
+                <template if:true={isShopifyLoginModalOpen}>
+                    <section role="dialog" tabindex="-1" class="slds-modal slds-fade-in-open custom-modal">
+                        <div class="slds-modal__container custom-modal-container" style="max-width: 450px;">
+                            <div class="custom-modal-header">
+                                <h2 class="custom-modal-title">Connect to Shopify</h2>
+                            </div>
+                            <div class="custom-modal-content">
+                                <p class="slds-m-bottom_small" style="color: #64748B;">Enter your Shopify Store domain to authenticate.</p>
+                                <div class="slds-m-bottom_medium">
+                                    <lightning-input 
+                                        type="text" 
+                                        label="Shopify Store Domain" 
+                                        placeholder="your-store.myshopify.com" 
+                                        value={shopifyStoreUrl} 
+                                        onchange={handleShopifyUrlChange}
+                                        required>
+                                    </lightning-input>
+                                </div>
+                            </div>
+                            <div class="custom-modal-footer">
+                                <button class="pill-btn cancel-btn" onclick={closeShopifyModal}>Cancel</button>
+                                <button class="pill-btn save-btn" onclick={submitShopifyLogin} style="margin-left: 12px; background: #95BF47;">Connect</button>
+                            </div>
+                        </div>
+                    </section>
+                    <div class="slds-backdrop slds-backdrop_open custom-backdrop"></div>
+                </template>
                 <template if:true={isSwitchModalOpen}>
                     <section role="dialog" tabindex="-1" class="slds-modal slds-fade-in-open custom-modal">
                         <div class="slds-modal__container custom-modal-container">
@@ -1867,6 +1918,35 @@
                             </div>
                             <div class="custom-modal-footer center-footer">
                                 <button class="pill-btn cancel-btn" onclick={closeModals}>Close</button>
+                            </div>
+                        </div>
+                    </section>
+                    <div class="slds-backdrop slds-backdrop_open custom-backdrop"></div>
+                </template>
+
+                <!-- Shopify Login Modal -->
+                <template if:true={isShopifyLoginModalOpen}>
+                    <section role="dialog" tabindex="-1" class="slds-modal slds-fade-in-open custom-modal">
+                        <div class="slds-modal__container custom-modal-container" style="max-width: 450px;">
+                            <div class="custom-modal-header">
+                                <h2 class="custom-modal-title">Connect to Shopify</h2>
+                            </div>
+                            <div class="custom-modal-content">
+                                <p class="slds-m-bottom_small" style="color: #64748B;">Enter your Shopify Store domain to authenticate.</p>
+                                <div class="slds-m-bottom_medium">
+                                    <lightning-input 
+                                        type="text" 
+                                        label="Shopify Store Domain" 
+                                        placeholder="your-store.myshopify.com" 
+                                        value={shopifyStoreUrl} 
+                                        onchange={handleShopifyUrlChange}
+                                        required>
+                                    </lightning-input>
+                                </div>
+                            </div>
+                            <div class="custom-modal-footer">
+                                <button class="pill-btn cancel-btn" onclick={closeShopifyModal}>Cancel</button>
+                                <button class="pill-btn save-btn" onclick={submitShopifyLogin} style="margin-left: 12px; background: #95BF47; border-color: #95BF47; color: white;">Connect</button>
                             </div>
                         </div>
                     </section>
@@ -1991,17 +2071,17 @@
                                         </div>
                                         <span class="platform-name">Google Calendar</span>
                                     </button>
-                                    <button class="platform-item" data-platform="Webhook" onclick={handleAddPlatform}>
-                                        <div class="platform-icon-wrapper webhook">
-                                            <svg viewBox="0 0 24 24" width="20" height="20"
+                                    <button class="platform-item" data-platform="Shopify"
+                                        onclick={handleAddPlatform}>
+                                        <div class="platform-icon-wrapper shopify" style="background: #f3fdf4; border: 1px solid #95BF47;">
+                                            <svg viewBox="0 0 109.5 124.5" width="20" height="20"
                                                 xmlns="http://www.w3.org/2000/svg">
-                                                <rect x="3" y="3" width="18" height="18" rx="4" fill="#475569"
-                                                    stroke="none" />
-                                                <path d="M7 10l3 2-3 2M11 14h6" stroke="#FFFFFF" stroke-width="2"
-                                                    stroke-linecap="round" stroke-linejoin="round" />
+                                                <path d="M74.7 14.8s-.3 0-.8.2c-.5-1.5-1.5-2.9-2.7-3.9-1.3-1.1-2.9-1.7-4.5-1.7-1.3 0-2.5.4-3.6 1-1.7-2.2-4-3.7-6.8-3.7-1.9 0-3.7.7-5.1 1.9-2.6 2.2-3.9 5.8-4.3 9.2-3.6.7-6.1 1.9-6.3 2l-.1.1-.2.1v.1l-.1.3-.2.6-8.4 49.8c-.1.6.2 1.2.8 1.4L67 80.7l.2.1.3-.1 30.9-6.5c.5-.1.9-.6.8-1.1L92 21.5c-.1-.6-.6-1-1.2-.9-.1 0-13.1 2.1-15.6 2.5-.3-4.5-1.9-8.3-.5-8.3z" fill="#95BF47"/>
+                                                <path d="M74.7 14.8c-.5-1.6-1.6-3-2.8-4-1.3-1.8-4.7-1.8-1.4 0-2.7.4-3.8 1.2-1.8-2.3-4.3-3.8-7.1-3.8-2 0-3.9.7-5.4 2-2.7 2.3-4 6-4.4 9.5-3.7.7-6.3 1.9-6.5 2.1l-.1.1-.2.1c-.1.1-.1.2-.2.3l-.2.6L31 69.9c-.1.6.2 1.2.8 1.4l35.2 9.4.2.1.3-.1 30.9-6.5c.5-.1.9-.6.8-1.1L91 22.6c-.1-.6-.6-1-1.2-.9-.1 0-13 2.1-15.1 2.5v-.1c0-4.7-1.9-8.9-5-9.3zm-7.5 4.6c-2.4.4-5 .8-7.7 1.2.6-3.9 2.4-6.8 4.5-8.4.8-.6 1.7-.9 2.7-.9s2 .3 2.9.9c1 .7 1.7 1.8 2.1 3-.9.3-3 1.4-4.5 4.2zm-12-5.9c.8-.7 1.9-1.1 3-1.1 1.9 0 3.7 1 5.1 2.8-2.3.7-4.5 2.8-5.6 6.4-2.1.3-4.1.6-5.8.9.5-4.5 1.9-7.5 3.3-9z" fill="#95BF47"/>
+                                                <path d="M73.9 20.5l-4.5.9s-1.7-1.2-3.6-1.2c-2.9 0-4.3 1.8-4.3 1.8s-1.7-4.8-4.7-4.8c-2.6 0-3.9 1.8-3.9 1.8L40 54.2l27 7.4 6.9-41.1z" fill="#5E8E3E"/>
                                             </svg>
                                         </div>
-                                        <span class="platform-name">Webhook</span>
+                                        <span class="platform-name">Shopify</span>
                                     </button>
                                 </div>
                             </div>
@@ -2011,6 +2091,18 @@
                         </div>
                     </section>
                     <div class="slds-backdrop slds-backdrop_open custom-backdrop"></div>
+                </template>
+                <!-- Shopify Sync configuration overlay -->
+                <template if:true={isShopifySyncOpen}>
+                    <div class="shopify-sync-overlay" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #FAF9F6; z-index: 9999; overflow-y: auto; padding: 40px;">
+                        <c-sync-force-shopify-config 
+                            connections={connections} 
+                            workflows={workflows}
+                            onclose={handleShopifySyncClose} 
+                            onsyncsaved={handleShopifySyncSaved}
+                            ondisconnect={handleShopifyDisconnect}>
+                        </c-sync-force-shopify-config>
+                    </div>
                 </template>
             </div>
         </main>

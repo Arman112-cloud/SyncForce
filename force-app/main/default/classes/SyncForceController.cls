@@ -35,7 +35,15 @@ public with sharing class SyncForceController {
     @AuraEnabled
     public static void deleteConnection(Id connectionId) {
         try {
-            delete [SELECT Id FROM Connection__c WHERE Id = :connectionId];
+            Connection__c conn = [SELECT Type__c FROM Connection__c WHERE Id = :connectionId LIMIT 1];
+            if (conn.Type__c == 'Shopify') {
+                delete [SELECT Id FROM Workflow__c WHERE Trigger_App__c = 'Shopify'];
+                delete [SELECT Id FROM Shopify_Mapping__c WHERE Connection__c = :connectionId];
+                delete [SELECT Id FROM Connection__c WHERE Type__c = 'Shopify'];
+            } else {
+                delete [SELECT Id FROM Workflow__c WHERE Connection__c = :connectionId];
+                delete conn;
+            }
         } catch (Exception e) {
             throw new AuraHandledException('Failed to remove connection: ' + e.getMessage());
         }
@@ -53,6 +61,8 @@ public with sharing class SyncForceController {
             conn.Account_Name__c = name;
             conn.Account_Email__c = email;
             if (type == 'Jira') {
+                conn.Instance_URL__c = 'https://nsiqinfotech.atlassian.net';
+            } else if (type == 'Shopify') {
                 conn.Instance_URL__c = 'https://nsiqinfotech.atlassian.net';
             }
             insert conn;
@@ -165,7 +175,7 @@ public with sharing class SyncForceController {
 
     @AuraEnabled(cacheable=false)
     public static Map<String, Object> getWorkflowDetails(Id workflowId) {
-        Workflow__c wf = [SELECT Id, Name, Object_Name__c, Trigger_Type__c, Status__c, Condition_Logic__c,
+        Workflow__c wf = [SELECT Id, Name, Object_Name__c, Trigger_Type__c, Status__c, Condition_Logic__c, Trigger_App__c, Connection__r.Type__c,
                          (SELECT Action_Type__c, Payload_Template__c FROM Workflow_Steps__r ORDER BY Order__c ASC LIMIT 1)
                          FROM Workflow__c WHERE Id = :workflowId LIMIT 1];
         
@@ -175,7 +185,9 @@ public with sharing class SyncForceController {
             'object' => wf.Object_Name__c,
             'event' => wf.Trigger_Type__c,
             'status' => wf.Status__c,
-            'condition' => wf.Condition_Logic__c != null ? JSON.deserializeUntyped(wf.Condition_Logic__c) : null
+            'condition' => wf.Condition_Logic__c != null ? JSON.deserializeUntyped(wf.Condition_Logic__c) : null,
+            'Trigger_App__c' => wf.Trigger_App__c,
+            'Connection_Type__c' => wf.Connection__r != null ? wf.Connection__r.Type__c : null
         };
         
         if (!wf.Workflow_Steps__r.isEmpty()) {
@@ -306,6 +318,53 @@ public with sharing class SyncForceController {
             + '&prompt=login';
     }
 
+
+    @AuraEnabled
+    public static String getShopifyAuthUrl(String connectionId, String storeUrl) {
+        SyncForce_App_Setting__mdt shopifySetting = SyncForce_App_Setting__mdt.getInstance('Shopify');
+        if (shopifySetting == null) {
+            throw new AuraHandledException('Shopify authentication configuration is missing in Custom Metadata.');
+        }
+
+        String clientId     = shopifySetting.Client_ID__c;
+        String scope        = shopifySetting.Scopes__c;
+        String authUrl      = shopifySetting.Auth_URL__c;
+        String redirectPath = shopifySetting.Redirect_URI_Path__c != null ? shopifySetting.Redirect_URI_Path__c : '/apex/SyncForceCallback';
+        String orgDomain    = Url.getOrgDomainUrl().toExternalForm();
+        String vfPageUrl;
+        if (orgDomain.contains('.develop.my.salesforce.com')) {
+            vfPageUrl = orgDomain.replace('.develop.my.salesforce.com', '--c.develop.vf.force.com') + redirectPath;
+        } else if (orgDomain.contains('.sandbox.my.salesforce.com')) {
+            vfPageUrl = orgDomain.replace('.sandbox.my.salesforce.com', '--c.sandbox.vf.force.com') + redirectPath;
+        } else if (orgDomain.contains('.my.salesforce.com')) {
+            vfPageUrl = orgDomain.replace('.my.salesforce.com', '--c.vf.force.com') + redirectPath;
+        } else {
+            vfPageUrl = orgDomain + redirectPath;
+        }
+
+        String state = 'Shopify';
+        if (String.isNotBlank(connectionId)) {
+            state += '_' + connectionId;
+        }
+
+        // MOCK MODE FOR TESTING: If client ID is YOUR_SHOPIFY_CLIENT_ID, mock the OAuth callback directly
+        if (clientId == 'YOUR_SHOPIFY_CLIENT_ID') {
+            return vfPageUrl + '?code=mock_oauth_code&state=' + state + '&shop=' + storeUrl;
+        }
+
+        if (String.isNotBlank(storeUrl)) {
+            authUrl = authUrl.replace('{shop}', storeUrl.replace('.myshopify.com', ''));
+        } else {
+            authUrl = authUrl.replace('{shop}', 'default-shop');
+        }
+
+        return authUrl
+            + '?client_id=' + clientId
+            + '&scope=' + EncodingUtil.urlEncode(scope, 'UTF-8')
+            + '&redirect_uri=' + EncodingUtil.urlEncode(vfPageUrl, 'UTF-8')
+            + '&state=' + state;
+    }
+
     @AuraEnabled(cacheable=true)
     public static String getSlackScopes() {
         SyncForce_App_Setting__mdt slackSetting = SyncForce_App_Setting__mdt.getInstance('Slack');
@@ -392,10 +451,12 @@ public with sharing class SyncForceController {
             for (String fieldName : fieldMap.keySet()) {
                 DescribeFieldResult fr = fieldMap.get(fieldName).getDescribe();
                 if (fr.isAccessible()) {
+                    Boolean isRequired = (!fr.isNillable() && fr.isCreateable() && !fr.isDefaultedOnCreate());
                     Map<String, Object> fieldInfo = new Map<String, Object>{
                         'label' => fr.getLabel(),
                         'value' => fr.getName(),
-                        'type' => String.valueOf(fr.getType()).toLowerCase()
+                        'type' => String.valueOf(fr.getType()).toLowerCase(),
+                        'required' => isRequired
                     };
 
                     if (fr.getType() == DisplayType.PICKLIST) {
@@ -422,11 +483,13 @@ public with sharing class SyncForceController {
     @AuraEnabled(cacheable=true)
     public static List<Map<String, String>> getAllObjects() {
         List<Map<String, String>> results = new List<Map<String, String>>();
+        Set<String> allowedStandardObjects = new Set<String>{'Account', 'Contact', 'Lead', 'Opportunity', 'Case', 'Campaign', 'Product2', 'Pricebook2', 'Order', 'Contract', 'Asset', 'Task', 'Event'};
         Map<String, Schema.SObjectType> gd = Schema.getGlobalDescribe();
         for (Schema.SObjectType sobjType : gd.values()) {
             Schema.DescribeSObjectResult describe = sobjType.getDescribe();
             String name = describe.getName();
-            if (describe.isQueryable() && describe.isCreateable() && describe.isUpdateable() && 
+            if ((describe.isCustom() || allowedStandardObjects.contains(name)) &&
+                describe.isQueryable() && describe.isCreateable() && describe.isUpdateable() && 
                 !describe.isCustomSetting() && !name.endsWith('Share') && !name.endsWith('History') && 
                 !name.endsWith('Feed') && !name.endsWith('ChangeEvent') && !name.endsWith('__mdt') && 
                 !name.endsWith('__x')) {
@@ -613,5 +676,105 @@ public with sharing class SyncForceController {
         
         Http http = new Http();
         return http.send(req);
+    }
+
+    /* ================================================================
+       Shopify Sync Config — save object + field mapping as JSON
+       ================================================================ */
+    @AuraEnabled
+    public static String saveShopifySyncConfig(String configJson) {
+        try {
+            // Find the active Shopify connection
+            List<Connection__c> shopifyConns = [
+                SELECT Id, Name, Type__c
+                FROM Connection__c
+                WHERE Type__c = 'Shopify' AND Status__c = 'Active'
+                ORDER BY CreatedDate DESC
+                LIMIT 1
+            ];
+
+            Id connectionId = shopifyConns.isEmpty() ? null : shopifyConns[0].Id;
+
+            // Delete any previous Shopify sync workflows to avoid duplicates
+            List<Workflow__c> oldWfs = [SELECT Id FROM Workflow__c WHERE Trigger_App__c = 'Shopify'];
+            if (!oldWfs.isEmpty()) {
+                delete oldWfs;
+            }
+
+            // Parse and save each object mapping as Workflow__c records
+            // Create THREE workflows per mapping: Record Creation, Record Update, Record Deletion
+            List<Object> configList = (List<Object>) JSON.deserializeUntyped(configJson);
+            List<Workflow__c> workflowsToInsert = new List<Workflow__c>();
+
+            for (Object item : configList) {
+                Map<String, Object> mapping = (Map<String, Object>) item;
+                String sfObject      = (String) mapping.get('sfObject');
+                String shopifyObject = (String) mapping.get('shopifyObject');
+                String fieldMappings = JSON.serialize(mapping.get('fieldMappings'));
+
+                // Workflow for Record Creation
+                workflowsToInsert.add(new Workflow__c(
+                    Name             = sfObject + ' ↔ ' + shopifyObject,
+                    Trigger_App__c   = 'Shopify',
+                    Action_App__c    = 'Salesforce',
+                    Status__c        = 'Active',
+                    Config_JSON__c   = fieldMappings,
+                    Object_Name__c   = sfObject,
+                    Connection__c    = connectionId,
+                    Trigger_Type__c  = 'Record Creation'
+                ));
+
+                // Workflow for Record Update
+                workflowsToInsert.add(new Workflow__c(
+                    Name             = sfObject + ' ↔ ' + shopifyObject,
+                    Trigger_App__c   = 'Shopify',
+                    Action_App__c    = 'Salesforce',
+                    Status__c        = 'Active',
+                    Config_JSON__c   = fieldMappings,
+                    Object_Name__c   = sfObject,
+                    Connection__c    = connectionId,
+                    Trigger_Type__c  = 'Record Update'
+                ));
+
+                // Workflow for Record Deletion
+                workflowsToInsert.add(new Workflow__c(
+                    Name             = sfObject + ' ↔ ' + shopifyObject,
+                    Trigger_App__c   = 'Shopify',
+                    Action_App__c    = 'Salesforce',
+                    Status__c        = 'Active',
+                    Config_JSON__c   = fieldMappings,
+                    Object_Name__c   = sfObject,
+                    Connection__c    = connectionId,
+                    Trigger_Type__c  = 'Record Deletion'
+                ));
+            }
+
+            if (!workflowsToInsert.isEmpty()) {
+                insert workflowsToInsert;
+
+                // Run initial sync for existing Salesforce records (limit to 10 records per object)
+                for (Workflow__c wf : workflowsToInsert) {
+                    if (wf.Trigger_Type__c == 'Record Creation') {
+                        try {
+                            String query = 'SELECT Id FROM ' + wf.Object_Name__c + ' LIMIT 10';
+                            List<SObject> records = Database.query(query);
+                            List<Id> recordIds = new List<Id>();
+                            for (SObject r : records) {
+                                recordIds.add(r.Id);
+                            }
+                            if (!recordIds.isEmpty()) {
+                                SyncForceEngine.initialSync(wf.Id, recordIds);
+                            }
+                        } catch (Exception queryEx) {
+                            System.debug('Error querying for initial sync on ' + wf.Object_Name__c + ': ' + queryEx.getMessage());
+                        }
+                    }
+                }
+            }
+
+            return 'Success';
+        } catch (Exception e) {
+            throw new AuraHandledException('Failed to save Shopify sync config: ' + e.getMessage());
+        }
     }
 }

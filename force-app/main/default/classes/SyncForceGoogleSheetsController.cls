@@ -52,11 +52,13 @@ public with sharing class SyncForceGoogleSheetsController {
     @AuraEnabled(cacheable=true)
     public static List<Map<String, String>> getSalesforceObjects() {
         List<Map<String, String>> results = new List<Map<String, String>>();
+        Set<String> allowedStandardObjects = new Set<String>{'Account', 'Contact', 'Lead', 'Opportunity', 'Case', 'Campaign', 'Product2', 'Pricebook2', 'Order', 'Contract', 'Asset', 'Task', 'Event'};
         Map<String, Schema.SObjectType> gd = Schema.getGlobalDescribe();
         for (Schema.SObjectType sobjType : gd.values()) {
             Schema.DescribeSObjectResult describe = sobjType.getDescribe();
             String name = describe.getName();
-            if (describe.isQueryable() && describe.isCreateable() && describe.isUpdateable() && 
+            if ((describe.isCustom() || allowedStandardObjects.contains(name)) &&
+                describe.isQueryable() && describe.isCreateable() && describe.isUpdateable() && 
                 !describe.isCustomSetting() && !name.endsWith('Share') && !name.endsWith('History') && 
                 !name.endsWith('Feed') && !name.endsWith('ChangeEvent') && !name.endsWith('__mdt') && 
                 !name.endsWith('__x')) {

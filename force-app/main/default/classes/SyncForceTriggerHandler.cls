@@ -1,21 +1,26 @@
 public with sharing class SyncForceTriggerHandler {
     
+    public static Boolean isTriggerDisabled = false;
+    
     // De-duplication guard to prevent running the same workflow for the same record and event in a single transaction
     private static Set<String> processedKeys = new Set<String>();
     
     public static void handleAfterInsert(List<SObject> newList) {
+        if (isTriggerDisabled) return;
         if (newList == null || newList.isEmpty()) return;
         String objectName = newList[0].getSObjectType().getDescribe().getName();
         processWorkflows(newList, objectName, 'Record Creation');
     }
     
     public static void handleAfterUpdate(List<SObject> newList, Map<Id, SObject> oldMap) {
+        if (isTriggerDisabled) return;
         if (newList == null || newList.isEmpty()) return;
         String objectName = newList[0].getSObjectType().getDescribe().getName();
         processWorkflows(newList, objectName, 'Record Update');
     }
     
     public static void handleAfterDelete(List<SObject> oldList) {
+        if (isTriggerDisabled) return;
         if (oldList == null || oldList.isEmpty()) return;
         String objectName = oldList[0].getSObjectType().getDescribe().getName();
         processWorkflows(oldList, objectName, 'Record Deletion');

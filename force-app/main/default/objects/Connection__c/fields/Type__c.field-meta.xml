@@ -61,6 +61,11 @@
                 <default>false</default>
                 <label>Google Calendar</label>
             </value>
+            <value>
+                <fullName>Shopify</fullName>
+                <default>false</default>
+                <label>Shopify</label>
+            </value>
         </valueSetDefinition>
     </valueSet>
 </CustomField>

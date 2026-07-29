@@ -1,0 +1,151 @@
+<template>
+    <div class="shopify-sync-page">
+        <div class="sync-header">
+            <div class="sync-header-left">
+                <div class="shopify-logo-badge">
+                    <svg viewBox="0 0 109.5 124.5" width="22" height="22" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M74.7 14.8s-.3 0-.8.2c-.5-1.5-1.5-2.9-2.7-3.9-1.3-1.1-2.9-1.7-4.5-1.7-1.3 0-2.5.4-3.6 1-1.7-2.2-4-3.7-6.8-3.7-1.9 0-3.7.7-5.1 1.9-2.6 2.2-3.9 5.8-4.3 9.2-3.6.7-6.1 1.9-6.3 2l-.1.1-.2.1v.1l-.1.3-.2.6-8.4 49.8c-.1.6.2 1.2.8 1.4L67 80.7l.2.1.3-.1 30.9-6.5c.5-.1.9-.6.8-1.1L92 21.5c-.1-.6-.6-1-1.2-.9-.1 0-13.1 2.1-15.6 2.5-.3-4.5-1.9-8.3-.5-8.3z" fill="#fff"/>
+                        <path d="M74.7 14.8c-.5-1.6-1.6-3-2.8-4-1.3-1.1-3-1.8-4.7-1.8-1.4 0-2.7.4-3.8 1.2-1.8-2.3-4.3-3.8-7.1-3.8-2 0-3.9.7-5.4 2-2.7 2.3-4 6-4.4 9.5-3.7.7-6.3 1.9-6.5 2.1l-.1.1-.2.1c-.1.1-.1.2-.2.3l-.2.6L31 69.9c-.1.6.2 1.2.8 1.4l35.2 9.4.2.1.3-.1 30.9-6.5c.5-.1.9-.6.8-1.1L91 22.6c-.1-.6-.6-1-1.2-.9-.1 0-13 2.1-15.1 2.5v-.1c0-4.7-1.9-8.9-5-9.3zm-7.5 4.6c-2.4.4-5 .8-7.7 1.2.6-3.9 2.4-6.8 4.5-8.4.8-.6 1.7-.9 2.7-.9s2 .3 2.9.9c1 .7 1.7 1.8 2.1 3-.9.3-3 1.4-4.5 4.2zm-12-5.9c.8-.7 1.9-1.1 3-1.1 1.9 0 3.7 1 5.1 2.8-2.3.7-4.5 2.8-5.6 6.4-2.1.3-4.1.6-5.8.9.5-4.5 1.9-7.5 3.3-9z" fill="#95BF47"/>
+                        <path d="M73.9 20.5l-4.5.9s-1.7-1.2-3.6-1.2c-2.9 0-4.3 1.8-4.3 1.8s-1.7-4.8-4.7-4.8c-2.6 0-3.9 1.8-3.9 1.8L40 54.2l27 7.4 6.9-41.1z" fill="#5E8E3E"/>
+                    </svg>
+                </div>
+                <div>
+                    <h2 class="sync-title">Shopify &lt;-&gt; Salesforce Sync</h2>
+                    <p class="sync-subtitle">Map objects once, start sync immediately, and manage disconnect from this page.</p>
+                    <p class="sync-subtitle">Connected store: {storeLabel}</p>
+                </div>
+            </div>
+            <div>
+                <button class="pill-btn cancel-btn" onclick={handleDisconnect} style="margin-right: 12px;">Disconnect Shopify Account</button>
+                <button class="close-btn" onclick={handleClose} title="Close">X</button>
+            </div>
+        </div>
+
+        <div class="section-card">
+            <div class="section-label">
+                <span class="step-badge">1</span>
+                Object Mapping
+                <span class="section-hint">Match a Salesforce object directly to a Shopify object.</span>
+            </div>
+
+            <table class="mapping-table">
+                <thead>
+                    <tr>
+                        <th>Salesforce Object</th>
+                        <th class="dir-col">&lt;-&gt;</th>
+                        <th>Shopify Object</th>
+                        <th class="action-col"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <template for:each={objectRows} for:item="row">
+                        <tr key={row.id} class="obj-row">
+                            <td>
+                                <select class="map-select" data-row={row.id} data-field="sfObject" onchange={handleObjectChange} value={row.sfObject}>
+                                    <option value="">Select SF Object...</option>
+                                    <template for:each={salesforceObjectOptions} for:item="opt">
+                                        <option key={opt.value} value={opt.value}>{opt.label}</option>
+                                    </template>
+                                </select>
+                            </td>
+                            <td class="dir-col"><span class="dir-badge">&lt;-&gt;</span></td>
+                            <td>
+                                <select class="map-select" data-row={row.id} data-field="shopifyObject" onchange={handleObjectChange} value={row.shopifyObject}>
+                                    <option value="">Select Shopify Object...</option>
+                                    <template for:each={shopifyObjectOptions} for:item="opt">
+                                        <option key={opt.value} value={opt.value}>{opt.label}</option>
+                                    </template>
+                                </select>
+                            </td>
+                            <td class="action-col">
+                                <button class="icon-btn danger" data-row={row.id} onclick={removeObjectRow} title="Remove row">X</button>
+                            </td>
+                        </tr>
+
+                        <template if:true={row.showFields}>
+                            <tr key={row.id} class="field-section-row">
+                                <td colspan="4">
+                                    <div class="field-mapping-block">
+                                        <div class="field-mapping-label">
+                                            <span class="step-badge small">2</span>
+                                            Field Mapping
+                                            <span class="section-hint">Complete the required fields before starting sync.</span>
+                                        </div>
+                                        <template if:true={row.hasUnmappedRequired}>
+                                            <div class="required-fields-alert">
+                                                <span class="required-alert-title">Required Fields:</span>
+                                                <span class="required-platform-label">Salesforce:</span>
+                                                <template for:each={row.unmappedSfFields} for:item="f">
+                                                    <span key={f.value} class="required-field-item">{f.label}<span class="asterisk">*</span></span>
+                                                </template>
+                                                <span class="required-platform-separator">|</span>
+                                                <span class="required-platform-label">Shopify:</span>
+                                                <template for:each={row.unmappedShopifyFields} for:item="f">
+                                                    <span key={f.value} class="required-field-item">{f.label}<span class="asterisk">*</span></span>
+                                                </template>
+                                            </div>
+                                        </template>
+
+                                        <table class="field-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>Salesforce Field</th>
+                                                    <th class="dir-col">&lt;-&gt;</th>
+                                                    <th>Shopify Field</th>
+                                                    <th class="action-col"></th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <template for:each={row.fields} for:item="fRow">
+                                                    <tr key={fRow.id} class="field-row">
+                                                        <td>
+                                                            <select class="map-select small" data-row={row.id} data-frow={fRow.id} data-field="sfField" onchange={handleFieldChange} value={fRow.sfField}>
+                                                                <option value="">Select SF Field...</option>
+                                                                <template for:each={row.sfFieldOptions} for:item="fo">
+                                                                    <option key={fo.value} value={fo.value}>{fo.label}</option>
+                                                                </template>
+                                                            </select>
+                                                        </td>
+                                                        <td class="dir-col"><span class="dir-badge small">&lt;-&gt;</span></td>
+                                                        <td>
+                                                            <select class="map-select small" data-row={row.id} data-frow={fRow.id} data-field="shopifyField" onchange={handleFieldChange} value={fRow.shopifyField}>
+                                                                <option value="">Select Shopify Field...</option>
+                                                                <template for:each={row.shopifyFieldOptions} for:item="fo">
+                                                                    <option key={fo.value} value={fo.value}>{fo.label}</option>
+                                                                </template>
+                                                            </select>
+                                                        </td>
+                                                        <td class="action-col">
+                                                            <button class="icon-btn danger" data-row={row.id} data-frow={fRow.id} onclick={removeFieldRow} title="Remove field">X</button>
+                                                        </td>
+                                                    </tr>
+                                                </template>
+                                            </tbody>
+                                        </table>
+
+                                        <button class="add-row-btn small" data-row={row.id} onclick={addFieldRow}>+ Add Field</button>
+                                    </div>
+                                </td>
+                            </tr>
+                        </template>
+                    </template>
+                </tbody>
+            </table>
+
+            <button class="add-row-btn" onclick={addObjectRow}>+ Add Object</button>
+        </div>
+
+        <div class="sync-footer">
+            <button class="done-btn" onclick={handleDone} disabled={isDoneDisabled}>Done & Start Sync</button>
+            <template if:true={isSaving}>
+                <span class="saving-text">Saving sync config...</span>
+            </template>
+            <template if:true={saveSuccess}>
+                <span class="success-text">Sync activated immediately.</span>
+            </template>
+            <template if:true={saveError}>
+                <span class="error-text">{saveError}</span>
+            </template>
+        </div>
+    </div>
+</template>

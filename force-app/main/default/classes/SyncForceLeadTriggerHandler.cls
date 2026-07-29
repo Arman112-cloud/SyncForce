@@ -1,14 +1,17 @@
 public with sharing class SyncForceLeadTriggerHandler {
     
     public static void handleAfterInsert(List<Lead> newList) {
+        if (SyncForceTriggerHandler.isTriggerDisabled) return;
         processWorkflows(newList, 'Record Creation', true);
     }
     
     public static void handleAfterUpdate(List<Lead> newList, Map<Id, Lead> oldMap) {
+        if (SyncForceTriggerHandler.isTriggerDisabled) return;
         processWorkflows(newList, 'Record Update', false);
     }
     
     public static void handleAfterDelete(List<Lead> oldList) {
+        if (SyncForceTriggerHandler.isTriggerDisabled) return;
         processWorkflows(oldList, 'Record Deletion', false);
     }
     

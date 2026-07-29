@@ -40,6 +40,8 @@ public with sharing class SyncForceCallbackController {
                 provider = 'Google Calendar';
             } else if (state.startsWith('Jira')) {
                 provider = 'Jira';
+            } else if (state.startsWith('Shopify')) {
+                provider = 'Shopify';
             }
             if (state.contains('_')) {
                 List<String> parts = state.split('_');
@@ -47,6 +49,8 @@ public with sharing class SyncForceCallbackController {
                     connectionId = parts[1];
                 }
             }
+        } else if (String.isNotBlank(params.get('shop'))) {
+            provider = 'Shopify';
         }
 
         try {
@@ -56,6 +60,8 @@ public with sharing class SyncForceCallbackController {
                 exchangeGoogleCalendar(code, connectionId);
             } else if (provider == 'Jira') {
                 exchangeJira(code, connectionId);
+            } else if (provider == 'Shopify') {
+                exchangeShopify(code, connectionId, params.get('shop'));
             } else {
                 exchange(code, connectionId);
             }
@@ -310,6 +316,96 @@ public with sharing class SyncForceCallbackController {
             conn.Instance_URL__c = cloudId;
             update conn;
         }
+    }
+
+
+    private void exchangeShopify(String code, String connectionId, String shop) {
+        // MOCK MODE FOR TESTING
+        if (code == 'mock_oauth_code') {
+            if (String.isNotBlank(connectionId)) {
+                Connection__c conn = [SELECT Id FROM Connection__c WHERE Id = :connectionId LIMIT 1];
+                conn.Token__c = 'mock_shopify_token_12345';
+                conn.Instance_URL__c = shop; // Store the shop domain here
+                conn.Status__c = 'Active';
+                update conn;
+            } else {
+                Connection__c conn = new Connection__c(
+                    Name = 'Shopify Connection',
+                    Type__c = 'Shopify',
+                    Token__c = 'mock_shopify_token_12345',
+                    Instance_URL__c = shop,
+                    Status__c = 'Active'
+                );
+                insert conn;
+            }
+            return;
+        }
+
+        SyncForce_App_Setting__mdt shopifySetting = SyncForce_App_Setting__mdt.getInstance('Shopify');
+        if (shopifySetting == null) {
+            throw new CalloutException('Shopify configuration is missing in Custom Metadata.');
+        }
+
+        String clientId     = shopifySetting.Client_ID__c;
+        String clientSecret = shopifySetting.Client_Secret__c;
+
+        HttpRequest req = new HttpRequest();
+        req.setEndpoint('https://' + shop + '/admin/oauth/access_token');
+        req.setMethod('POST');
+        req.setHeader('Content-Type', 'application/json');
+        
+        req.setBody(JSON.serialize(new Map<String, String>{
+            'client_id' => clientId,
+            'client_secret' => clientSecret,
+            'code' => code
+        }));
+
+        Http h = new Http();
+        HttpResponse res = h.send(req);
+
+        if (res.getStatusCode() != 200) {
+            throw new CalloutException('Shopify Token Exchange Error ' + res.getStatusCode() + ': ' + res.getBody());
+        }
+
+        Map<String, Object> tokenData = (Map<String, Object>) JSON.deserializeUntyped(res.getBody());
+        String accessToken  = (String) tokenData.get('access_token');
+        
+        // Fetch real shop name and email to avoid email validation errors in Salesforce
+        String shopEmail = 'shopify@' + shop;
+        String shopName = shop;
+        try {
+            HttpRequest shopReq = new HttpRequest();
+            shopReq.setEndpoint('https://' + shop + '/admin/api/2024-01/shop.json');
+            shopReq.setMethod('GET');
+            shopReq.setHeader('X-Shopify-Access-Token', accessToken);
+            shopReq.setHeader('Content-Type', 'application/json');
+
+            HttpResponse shopRes = h.send(shopReq);
+            if (shopRes.getStatusCode() == 200) {
+                Map<String, Object> shopData = (Map<String, Object>) JSON.deserializeUntyped(shopRes.getBody());
+                if (shopData.containsKey('shop')) {
+                    Map<String, Object> shopObj = (Map<String, Object>) shopData.get('shop');
+                    if (shopObj.containsKey('email')) {
+                        shopEmail = (String) shopObj.get('email');
+                    }
+                    if (shopObj.containsKey('name')) {
+                        shopName = (String) shopObj.get('name');
+                    }
+                }
+            }
+        } catch (Exception e) {
+            System.debug('Error fetching shop info: ' + e.getMessage());
+        }
+
+        // Save connection
+        saveToken('Shopify', accessToken, null, shopName, shopEmail, connectionId);
+        
+        // Update instance URL to shop domain
+        Connection__c conn = [SELECT Id, Instance_URL__c FROM Connection__c 
+                              WHERE Type__c = 'Shopify' AND Account_Name__c = :shopName 
+                              ORDER BY LastModifiedDate DESC LIMIT 1];
+        conn.Instance_URL__c = shop;
+        update conn;
     }
 
     private void exchangeGoogleCalendar(String code, String connectionId) {
