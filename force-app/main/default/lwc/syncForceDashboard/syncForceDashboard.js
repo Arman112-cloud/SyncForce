@@ -90,6 +90,7 @@ export default class SyncForceDashboard extends LightningElement {
 
     availableApps = [
         { name: 'Shopify', isShopify: true, iconClass: 'wizard-app-icon-wrapper shopify', iconStyle: 'background-color: #f3fdf4; border: 1px solid #95BF47;' },
+        { name: 'Shopify 2', isShopify2: true, iconClass: 'wizard-app-icon-wrapper shopify', iconStyle: 'background-color: #f3fdf4; border: 1px solid #95BF47;' },
         { name: 'Slack', isSlack: true, iconClass: 'wizard-app-icon-wrapper slack' },
         { name: 'Gmail', isGmail: true, iconClass: 'wizard-app-icon-wrapper gmail' },
         { name: 'Google Drive', isGoogleDrive: true, iconClass: 'wizard-app-icon-wrapper googledrive' },
@@ -298,12 +299,13 @@ export default class SyncForceDashboard extends LightningElement {
     get isGoogleDrive() { return this.selectedApp === 'Google Drive'; }
     get isQuickBooks() { return this.selectedApp === 'QuickBooks'; }
     get isShopify() { return this.selectedApp === 'Shopify'; }
+    get isShopify2() { return this.selectedApp === 'Shopify 2'; }
     get isHubSpot() { return this.selectedApp === 'HubSpot'; }
     get isJira() { return this.selectedApp === 'Jira'; }
     get isWebhook() { return this.selectedApp === 'Webhook'; }
     get isGoogleCalendar() { return this.selectedApp === 'Google Calendar'; }
     get isSlackOrGmail() { return this.isSlack || this.isGmail; }
-    get isSlackOrGoogleDrive() { return this.isSlack || this.isGoogleDrive || this.isGoogleCalendar || this.isJira || this.isShopify; }
+    get isSlackOrGoogleDrive() { return this.isSlack || this.isGoogleDrive || this.isGoogleCalendar || this.isJira || this.isShopify || this.isShopify2; }
     get configHeaderIconClass() {
         const app = this.selectedApp || 'Slack';
         let cls = 'config-header-icon ';
@@ -315,7 +317,7 @@ export default class SyncForceDashboard extends LightningElement {
         else if (app === 'HubSpot') cls += 'hubspot';
         else if (app === 'Jira') cls += 'jira';
         else if (app === 'Webhook') cls += 'webhook';
-        else if (app === 'Shopify') cls += 'shopify';
+        else if (app === 'Shopify' || app === 'Shopify 2') cls += 'shopify';
         return cls;
     }
     get isSlackConfigVisible() {
@@ -329,7 +331,7 @@ export default class SyncForceDashboard extends LightningElement {
     /** True when the action app is neither Slack nor Google Drive nor Jira (e.g. Gmail, HubSpot, QuickBooks).
      *  Used in template to avoid nested if:false conditions which cause LWC HTML parse errors. */
     get isOtherApp() {
-        return this.isActionStepSelected && !this.isSlack && !this.isGoogleDrive && !this.isGoogleCalendar && !this.isJira && !this.isShopify;
+        return this.isActionStepSelected && !this.isSlack && !this.isGoogleDrive && !this.isGoogleCalendar && !this.isJira && !this.isShopify && !this.isShopify2;
     }
 
     get isInlineConfigVisible() {
@@ -1207,6 +1209,16 @@ export default class SyncForceDashboard extends LightningElement {
             message: ''
         };
 
+        if (platform === 'Shopify 2') {
+            this.isAuthSuccess = true;
+            if (this.activeStep === 'action') {
+                this.workflow.actionApp = 'Shopify 2';
+            } else {
+                this.workflow.triggerApp = 'Shopify 2';
+            }
+            return;
+        }
+
         if (platform === 'Google Calendar') {
             const status = await getGoogleCalendarConnectionStatus();
             if (status && status.Status__c === 'Connected') {
@@ -1347,6 +1359,20 @@ export default class SyncForceDashboard extends LightningElement {
     async handleAppSelect(event) {
         this.selectedApp = event.currentTarget.dataset.name;
 
+        if (this.selectedApp === 'Shopify 2') {
+            this.isAuthSuccess = true;
+            if (this.builderStep === 1) {
+                this.builderStep = 3;
+                this.activeStep = 'trigger';
+                this.workflow.triggerApp = 'Shopify 2';
+            } else if (this.builderStep === 2) {
+                this.builderStep = 3;
+                this.activeStep = 'action';
+                this.workflow.actionApp = 'Shopify 2';
+            }
+            return;
+        }
+
         if (this.selectedApp === 'Shopify') {
             const existingShopify = this.connections.find(c => c.Type__c === 'Shopify' && c.Status__c === 'Active');
             if (existingShopify) {
@@ -1396,6 +1422,89 @@ export default class SyncForceDashboard extends LightningElement {
         this.dispatchEvent(new ShowToastEvent({ title: 'Success', message: 'Shopify sync configuration saved and activated.', variant: 'success' }));
         this.fetchData();
         this.currentPage = 'workflows';
+    }
+
+    // Shopify 2 Mock Methods
+    @track _shopify2LocalDisconnected = false;
+    @track _shopify2LocalConnected = false;
+    @track _shopify2LocalConnectedName = '';
+
+    get activeShopify2Connection() { 
+        return this.connections.find(c => c.Type__c === 'Shopify' && c.Status__c === 'Active'); 
+    }
+    get hasShopify2Connection() { 
+        if (this._shopify2LocalDisconnected) return false;
+        if (this._shopify2LocalConnected) return true;
+        return !!this.activeShopify2Connection; 
+    }
+    get shopify2StoreName() { 
+        if (this._shopify2LocalConnectedName) return this._shopify2LocalConnectedName;
+        return this.activeShopify2Connection ? this.activeShopify2Connection.Name : ''; 
+    }
+
+    shopify2InputName = '';
+    handleShopify2InputChange(event) {
+        this.shopify2InputName = event.target.value;
+    }
+
+    async handleShopify2Connect() {
+        if (!this.shopify2InputName) {
+            this.dispatchEvent(new ShowToastEvent({ title: 'Error', message: 'Please enter a store name.', variant: 'error' }));
+            return;
+        }
+        
+        try {
+            let storeUrl = this.shopify2InputName.trim();
+            if (!storeUrl.endsWith('.myshopify.com')) {
+                if (storeUrl.includes('.')) {
+                    this.dispatchEvent(new ShowToastEvent({ title: 'Error', message: 'Please enter a valid .myshopify.com domain.', variant: 'error' }));
+                    return;
+                }
+                storeUrl += '.myshopify.com';
+            }
+
+            const authWindow = window.open('', 'SyncForceAuth', 'width=1024,height=800,resizable=yes,scrollbars=yes');
+            const connectionId = null; 
+            const rawUrl = await getShopifyAuthUrl({ connectionId: connectionId, storeUrl: storeUrl });
+            const b64Url = btoa(rawUrl);
+            const url = '/apex/SyncForceOAuthBridge?b64=' + b64Url;
+            authWindow.location.href = url;
+            
+            const checkWindow = setInterval(async () => {
+                if (authWindow && authWindow.closed) {
+                    clearInterval(checkWindow);
+                    await this.fetchData();
+                    const activeConn = this.connections.find(c => c.Type__c === 'Shopify' && c.Status__c === 'Active');
+                    if (activeConn) {
+                        this.dispatchEvent(new ShowToastEvent({ title: 'Success', message: 'Connected to Shopify successfully!', variant: 'success' }));
+                        this._shopify2LocalDisconnected = false;
+                        this._shopify2LocalConnected = false;
+                        this._shopify2LocalConnectedName = '';
+                    }
+                }
+            }, 1000);
+        } catch (error) {
+            console.error('Error initiating Shopify OAuth for Shopify 2:', error);
+            this.dispatchEvent(new ShowToastEvent({ title: 'Error', message: 'Failed to initiate Shopify authentication', variant: 'error' }));
+        }
+    }
+
+    async handleShopify2Disconnect() {
+        try {
+            const activeConn = this.connections.find(c => c.Type__c === 'Shopify' && c.Status__c === 'Active');
+            if (activeConn) {
+                await deleteConnection({ connectionId: activeConn.Id });
+                this.dispatchEvent(new ShowToastEvent({ title: 'Success', message: 'Disconnected from Shopify successfully!', variant: 'success' }));
+                await this.fetchData();
+            }
+            this._shopify2LocalDisconnected = true;
+            this._shopify2LocalConnected = false;
+            this._shopify2LocalConnectedName = '';
+            this.shopify2InputName = '';
+        } catch (error) {
+            console.error('Error disconnecting Shopify 2:', error);
+            this.dispatchEvent(new ShowToastEvent({ title: 'Error', message: 'Failed to disconnect: ' + (error.body?.message || error.message), variant: 'error' }));
+        }
     }
 
     async handleShopifyDisconnect() {

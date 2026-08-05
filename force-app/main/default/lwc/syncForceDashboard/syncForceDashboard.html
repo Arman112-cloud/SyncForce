@@ -1099,6 +1099,23 @@
                                                 </div>
                                             </div>
                                             <template if:true={isTriggerStepSelected}>
+                                                <template if:true={isShopify2}>
+                                                     <div style="padding: 24px;">
+                                                         <template if:true={hasShopify2Connection}>
+                                                             <div style="margin-bottom: 16px; font-weight: 700; color: #0F172A;">Connected Store</div>
+                                                             <div style="display: flex; justify-content: space-between; align-items: center; border: 1px solid #E2E8F0; padding: 12px; border-radius: 8px;">
+                                                                 <span style="font-size: 14px; font-weight: 500;">{shopify2StoreName}</span>
+                                                                 <button onclick={handleShopify2Disconnect} style="background: #EF4444; color: white; border: none; border-radius: 4px; padding: 6px 12px; font-weight: 600; cursor: pointer;">Disconnect</button>
+                                                             </div>
+                                                         </template>
+                                                         <template if:false={hasShopify2Connection}>
+                                                             <div style="margin-bottom: 16px; font-weight: 700; color: #0F172A;">Connect Shopify Store</div>
+                                                             <lightning-input label="Store Name" value={shopify2InputName} onchange={handleShopify2InputChange}></lightning-input>
+                                                             <button onclick={handleShopify2Connect} style="margin-top: 16px; background: #4F46E5; color: white; border: none; border-radius: 4px; padding: 10px 24px; font-weight: 600; cursor: pointer; width: 100%;">Connect</button>
+                                                         </template>
+                                                     </div>
+                                                </template>
+                                                <template if:false={isShopify2}>
                                                 <!-- Custom Navigation Tabs -->
                                                 <div class="config-tabs">
                                                     <div class={setupTabClass} onclick={handleSelectTab}
@@ -1484,6 +1501,7 @@
                                                     <button class="continue-btn" onclick={handleContinue}
                                                         disabled={isContinueDisabled}>Continue &rarr;</button>
                                                 </div>
+                                                </template>
                                             </template>
                                             <template if:true={isActionStepSelected}>
                                                 <template if:true={isSlack}>
@@ -1511,12 +1529,32 @@
                                                         onclose={handleCloseConfig} onreconnect={handleChildReconnect}>
                                                     </c-sync-force-jira-config>
                                                 </template>
-                                                                                                 <template if:true={isShopify}>
+                                                 <template if:true={isShopify}>
                                                      <c-sync-force-shopify-config connections={connections}
                                                          workflows={workflows} onclose={handleCloseConfig}
                                                          onsyncsaved={handleShopifySyncSaved}
                                                          ondisconnect={handleShopifyDisconnect}>
                                                      </c-sync-force-shopify-config>
+                                                 </template>
+                                                 <template if:true={isShopify2}>
+                                                     <template if:true={hasShopify2Connection}>
+                                                         <c-sync-force-shopify-config connections={connections}
+                                                             workflows={workflows} onclose={handleCloseConfig}
+                                                             onsyncsaved={handleShopifySyncSaved}
+                                                             ondisconnect={handleShopify2Disconnect}>
+                                                         </c-sync-force-shopify-config>
+                                                     </template>
+                                                     <template if:false={hasShopify2Connection}>
+                                                         <div style="padding: 32px 24px; text-align: center; color: #64748B;">
+                                                             <svg style="margin: 0 auto 16px auto;" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                                                 <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                                                                 <line x1="12" y1="9" x2="12" y2="13"></line>
+                                                                 <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                                                             </svg>
+                                                             <div style="font-size: 16px; font-weight: 600; color: #0F172A; margin-bottom: 8px;">Store Not Connected</div>
+                                                             <div style="font-size: 14px;">Please connect a store in the Trigger event step first.</div>
+                                                         </div>
+                                                     </template>
                                                  </template>
 <template if:true={isOtherApp}>
                                                     <!-- Fallback inline for Gmail, Jira, HubSpot, QuickBooks -->
